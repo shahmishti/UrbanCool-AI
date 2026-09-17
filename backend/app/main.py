@@ -5,6 +5,7 @@ from app.api.lst import router as lst_router
 from app.api.indices import router as indices_router
 from app.api.hotspots import router as hotspots_router
 from app.api.drivers import router as drivers_router
+from app.api.simulate import router as simulate_router
 
 app = FastAPI(
     title="UrbanCool AI API",
@@ -27,6 +28,7 @@ app.include_router(lst_router)
 app.include_router(indices_router)
 app.include_router(hotspots_router)
 app.include_router(drivers_router)
+app.include_router(simulate_router)
 
 
 @app.get("/")

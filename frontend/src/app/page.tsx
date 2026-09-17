@@ -113,6 +113,29 @@ interface GlobalDriversResponse {
   disclaimer: string;
 }
 
+interface ModifiedFeatureDetail {
+  label: string;
+  baseline_value: number;
+  scenario_value: number;
+  delta: number;
+  unit: string;
+}
+
+interface SimulationResponse {
+  cell_id: string;
+  centroid: { lat: number; lon: number };
+  observed_lst_c: number;
+  baseline_predicted_lst_c: number;
+  scenario_predicted_lst_c: number;
+  delta_lst_c: number;
+  intervention_type: string;
+  intensity_pct: number;
+  methodology: string;
+  plain_language_explanation: string;
+  modified_features: Record<string, ModifiedFeatureDetail>;
+  disclaimer: string;
+}
+
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<"dashboard" | "explorer" | "drivers" | "scenario" | "intervention">("dashboard");
   const [activeLayer, setActiveLayer] = useState<"LST" | "NDVI" | "NDBI" | "NDWI">("LST");
@@ -123,6 +146,12 @@ export default function Dashboard() {
 
   const [globalDrivers, setGlobalDrivers] = useState<GlobalDriversResponse | null>(null);
   const [driverExplanation, setDriverExplanation] = useState<LocalDriverExplanation | null>(null);
+
+  // Scenario Simulator State
+  const [simIntervention, setSimIntervention] = useState<string>("urban_greening");
+  const [simIntensity, setSimIntensity] = useState<number>(20);
+  const [simulationResult, setSimulationResult] = useState<SimulationResponse | null>(null);
+  const [simulating, setSimulating] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [driverLoading, setDriverLoading] = useState<boolean>(false);
@@ -197,6 +226,34 @@ export default function Dashboard() {
     fetchCellExplanation();
   }, [selectedHotspot]);
 
+  // Run Scenario Simulation Function
+  const runSimulation = async () => {
+    if (!selectedHotspot) return;
+    setSimulating(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/simulate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cell_id: selectedHotspot.id,
+          intervention_type: simIntervention,
+          intensity_pct: simIntensity,
+        }),
+      });
+      if (res.ok) {
+        const data: SimulationResponse = await res.json();
+        setSimulationResult(data);
+      } else {
+        const errJson = await res.json();
+        console.error("Simulation error response:", errJson);
+      }
+    } catch (err) {
+      console.error("Error running simulation:", err);
+    } finally {
+      setSimulating(false);
+    }
+  };
+
   // Construct tile URLs dictionary for map layer switcher
   const tileUrls = {
     LST: lstData?.map_layer?.tile_url,
@@ -247,11 +304,11 @@ export default function Dashboard() {
                 fontWeight: 600,
               }}
             >
-              Phase 3C — Explainable AI (SHAP)
+              Phase 4 — Scenario Lab MVP
             </span>
           </div>
           <p style={{ color: "#9ca3af", fontSize: "0.875rem", margin: "0.25rem 0 0 0" }}>
-            Urban Heat Intelligence & Explainable Model Drivers • <strong>Mumbai GAUL Land Area (278 Grid Cells)</strong>
+            Urban Heat Intelligence & Cooling Decision Support • <strong>Mumbai GAUL Land Area (278 Grid Cells)</strong>
           </p>
         </div>
 
@@ -261,8 +318,8 @@ export default function Dashboard() {
             { id: "dashboard", label: "Overview & Map" },
             { id: "explorer", label: "Hotspot Inspector" },
             { id: "drivers", label: "Model Drivers (SHAP)" },
-            { id: "scenario", label: "Scenario Lab (Soon)" },
-            { id: "intervention", label: "Interventions (Soon)" },
+            { id: "scenario", label: "Cooling Scenario Lab" },
+            { id: "intervention", label: "Intervention Planner" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -428,6 +485,24 @@ export default function Dashboard() {
                       <strong style={{ fontSize: "1.1rem", color: "#fbbf24" }}>{selectedHotspot.heat_severity_score} / 100</strong>
                     </div>
                   </div>
+
+                  {/* Quick Link to Scenario Simulator */}
+                  <button
+                    onClick={() => setActiveTab("scenario")}
+                    style={{
+                      padding: "0.6rem",
+                      borderRadius: "8px",
+                      background: "linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(129, 140, 248, 0.2) 100%)",
+                      color: "#38bdf8",
+                      border: "1px solid rgba(56, 189, 248, 0.4)",
+                      fontSize: "0.82rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      textAlign: "center",
+                    }}
+                  >
+                    🚀 Run Cooling Scenario for {selectedHotspot.id} →
+                  </button>
 
                   {/* SHAP EXPLAINABLE AI SECTION */}
                   <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "0.85rem" }}>
@@ -710,45 +785,249 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* View 3 & 4: Pending Model Integration Placeholder Views */}
+        {/* View 3 & 4: Cooling Scenario Lab MVP */}
         {(activeTab === "scenario" || activeTab === "intervention") && (
-          <div
-            style={{
-              background: "rgba(17, 24, 39, 0.7)",
-              padding: "3rem 2rem",
-              borderRadius: "12px",
-              border: "1px solid rgba(255, 255, 255, 0.1)",
-              textAlign: "center",
-              color: "#9ca3af",
-            }}
-          >
-            <h3 style={{ fontSize: "1.25rem", color: "#38bdf8", marginBottom: "0.5rem" }}>
-              {activeTab === "scenario" ? "Microclimate Scenario Simulator (Upcoming Phase)" : "Targeted Cooling Interventions (Upcoming Phase)"}
-            </h3>
-            <p style={{ fontSize: "0.9rem", maxWidth: "600px", margin: "0 auto 1.5rem auto" }}>
-              Predictive microclimate simulation, tree canopy cooling impact modeling, and optimized intervention planning will be integrated in upcoming development stages.
-            </p>
-            <button
-              onClick={() => setActiveTab("dashboard")}
-              style={{
-                padding: "0.6rem 1.25rem",
-                borderRadius: "8px",
-                background: "rgba(56, 189, 248, 0.2)",
-                color: "#38bdf8",
-                border: "1px solid rgba(56, 189, 248, 0.4)",
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              Return to Map Dashboard
-            </button>
+          <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", gap: "1.5rem", alignItems: "start" }}>
+            
+            {/* Left Column: Scenario Controls */}
+            <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+              <div>
+                <span style={{ fontSize: "0.75rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  Cooling Scenario Lab MVP
+                </span>
+                <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", margin: "0.1rem 0" }}>
+                  Simulate Urban Cooling
+                </h2>
+                <p style={{ fontSize: "0.8rem", color: "#9ca3af", margin: 0 }}>
+                  Test hypothetical urban heat mitigation scenarios for selected Mumbai land cells.
+                </p>
+              </div>
+
+              {/* Selected Cell Selector */}
+              {selectedHotspot && (
+                <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.85rem", borderRadius: "8px", border: "1px solid rgba(56, 189, 248, 0.3)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <span style={{ fontSize: "0.7rem", color: "#9ca3af", display: "block" }}>Target Cell ID</span>
+                      <strong style={{ fontSize: "1rem", color: "#ffffff" }}>{selectedHotspot.id}</strong>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <span style={{ fontSize: "0.7rem", color: "#9ca3af", display: "block" }}>Observed LST</span>
+                      <strong style={{ fontSize: "1rem", color: "#f43f5e" }}>{selectedHotspot.mean_lst_c}°C</strong>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Intervention Type */}
+              <div>
+                <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#d1d5db", display: "block", marginBottom: "0.4rem" }}>
+                  Select Cooling Intervention:
+                </label>
+                <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                  {[
+                    { id: "urban_greening", label: "🌳 Urban Greening (Tree Canopy Addition)", tag: "XGBoost ML Model" },
+                    { id: "green_roofs", label: "🏡 Green Roof Conversion", tag: "XGBoost ML Model" },
+                    { id: "cool_roofs", label: "☀️ Cool / High-Albedo Roof Coatings", tag: "Physics/Literature" },
+                    { id: "blue_green_infrastructure", label: "🌊 Blue-Green Infrastructure (Wetlands)", tag: "XGBoost ML Model" },
+                  ].map((opt) => (
+                    <div
+                      key={opt.id}
+                      onClick={() => setSimIntervention(opt.id)}
+                      style={{
+                        padding: "0.6rem 0.8rem",
+                        borderRadius: "8px",
+                        background: simIntervention === opt.id ? "rgba(56, 189, 248, 0.15)" : "rgba(15, 23, 42, 0.6)",
+                        border: simIntervention === opt.id ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.05)",
+                        cursor: "pointer",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                      }}
+                    >
+                      <span style={{ fontSize: "0.8rem", color: simIntervention === opt.id ? "#38bdf8" : "#d1d5db", fontWeight: simIntervention === opt.id ? 700 : 500 }}>
+                        {opt.label}
+                      </span>
+                      <span style={{ fontSize: "0.65rem", padding: "0.15rem 0.35rem", borderRadius: "4px", background: "rgba(255,255,255,0.08)", color: "#9ca3af" }}>
+                        {opt.tag}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Intensity Slider */}
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
+                  <label style={{ fontSize: "0.8rem", fontWeight: 700, color: "#d1d5db" }}>
+                    Intervention Intensity:
+                  </label>
+                  <strong style={{ fontSize: "0.95rem", color: "#38bdf8" }}>{simIntensity}%</strong>
+                </div>
+                <input
+                  type="range"
+                  min="5"
+                  max="50"
+                  step="5"
+                  value={simIntensity}
+                  onChange={(e) => setSimIntensity(Number(e.target.value))}
+                  style={{ width: "100%", accentColor: "#38bdf8", cursor: "pointer" }}
+                />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.68rem", color: "#6b7280", marginTop: "0.2rem" }}>
+                  <span>5% (Modest)</span>
+                  <span>25% (Moderate)</span>
+                  <span>50% (Ambitious)</span>
+                </div>
+              </div>
+
+              {/* Run Simulation Button */}
+              <button
+                onClick={runSimulation}
+                disabled={simulating || !selectedHotspot}
+                style={{
+                  padding: "0.8rem 1rem",
+                  borderRadius: "8px",
+                  background: "linear-gradient(135deg, #38bdf8 0%, #818cf8 100%)",
+                  color: "#ffffff",
+                  fontWeight: 800,
+                  fontSize: "0.9rem",
+                  border: "none",
+                  cursor: simulating ? "not-allowed" : "pointer",
+                  boxShadow: "0 4px 14px rgba(56, 189, 248, 0.3)",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                {simulating ? "Simulating Microclimate Impact..." : "🚀 Run Cooling Scenario Simulation"}
+              </button>
+
+              <div style={{ fontSize: "0.7rem", color: "#6b7280", fontStyle: "italic", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "0.75rem" }}>
+                * Evaluates baseline XGBoost predictions against scenario feature modifications or physics-based estimates.
+              </div>
+            </div>
+
+            {/* Right Column: Simulation Output Results */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+              {simulationResult ? (
+                <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(56, 189, 248, 0.3)", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                  
+                  {/* Results Header */}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div>
+                      <span style={{ fontSize: "0.75rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                        Simulation Results • {simulationResult.cell_id}
+                      </span>
+                      <h3 style={{ fontSize: "1.35rem", fontWeight: 800, color: "#ffffff", margin: "0.1rem 0" }}>
+                        Scenario Impact Analysis
+                      </h3>
+                    </div>
+                    <span
+                      style={{
+                        padding: "0.35rem 0.75rem",
+                        borderRadius: "6px",
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        backgroundColor: "rgba(56, 189, 248, 0.15)",
+                        color: "#38bdf8",
+                        border: "1px solid rgba(56, 189, 248, 0.3)",
+                      }}
+                    >
+                      {simulationResult.methodology}
+                    </span>
+                  </div>
+
+                  {/* Temperature Comparison KPI Cards */}
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1rem" }}>
+                    <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <span style={{ fontSize: "0.72rem", color: "#9ca3af", display: "block" }}>Baseline Model LST</span>
+                      <strong style={{ fontSize: "1.5rem", color: "#f43f5e", display: "block", margin: "0.2rem 0" }}>
+                        {simulationResult.baseline_predicted_lst_c} °C
+                      </strong>
+                      <span style={{ fontSize: "0.68rem", color: "#6b7280" }}>Observed: {simulationResult.observed_lst_c}°C</span>
+                    </div>
+
+                    <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
+                      <span style={{ fontSize: "0.72rem", color: "#9ca3af", display: "block" }}>Scenario Model LST</span>
+                      <strong style={{ fontSize: "1.3rem", color: simulationResult.is_quantitative_enabled ? "#38bdf8" : "#9ca3af", display: "block", margin: "0.2rem 0" }}>
+                        {simulationResult.is_quantitative_enabled ? `${simulationResult.scenario_predicted_lst_c} °C` : "N/A (Conceptual)"}
+                      </strong>
+                      <span style={{ fontSize: "0.68rem", color: "#6b7280" }}>{simulationResult.intensity_pct}% {simulationResult.intervention_type}</span>
+                    </div>
+
+                    <div style={{ background: "rgba(15, 23, 42, 0.9)", padding: "1rem", borderRadius: "10px", border: simulationResult.is_quantitative_enabled ? "1px solid rgba(52, 211, 153, 0.3)" : "1px solid rgba(255, 255, 255, 0.08)", background: simulationResult.is_quantitative_enabled ? "rgba(52, 211, 153, 0.08)" : "rgba(15, 23, 42, 0.8)" }}>
+                      <span style={{ fontSize: "0.72rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#9ca3af", display: "block", fontWeight: 700 }}>Estimated ΔLST</span>
+                      <strong style={{ fontSize: "1.3rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#9ca3af", display: "block", margin: "0.2rem 0" }}>
+                        {simulationResult.is_quantitative_enabled ? `${simulationResult.delta_lst_c} °C` : "Conceptual Only"}
+                      </strong>
+                      <span style={{ fontSize: "0.68rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#6b7280" }}>Model-estimated LST under assumed scenario</span>
+                    </div>
+                  </div>
+
+                  {/* Plain Language Explanation Box */}
+                  <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "1rem", borderRadius: "10px", borderLeft: "4px solid #38bdf8" }}>
+                    <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#38bdf8", display: "block", marginBottom: "0.3rem" }}>
+                      Scenario Rationale & Feature Dynamics:
+                    </span>
+                    <p style={{ fontSize: "0.85rem", color: "#e5e7eb", margin: 0, lineHeight: 1.45 }}>
+                      {simulationResult.plain_language_explanation}
+                    </p>
+                  </div>
+
+                  {/* Modified Features Breakdown Table */}
+                  <div>
+                    <h4 style={{ fontSize: "0.85rem", fontWeight: 700, color: "#d1d5db", marginBottom: "0.6rem" }}>
+                      Modified Predictor Features (Before vs After)
+                    </h4>
+                    <div style={{ overflowX: "auto" }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.75rem", textAlign: "left" }}>
+                        <thead>
+                          <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", color: "#9ca3af" }}>
+                            <th style={{ padding: "0.4rem" }}>Feature</th>
+                            <th style={{ padding: "0.4rem" }}>Baseline Value</th>
+                            <th style={{ padding: "0.4rem" }}>Scenario Value</th>
+                            <th style={{ padding: "0.4rem" }}>Feature Delta</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {Object.entries(simulationResult.modified_features).map(([feat, det]) => {
+                            const isChanged = Math.abs(det.delta) > 0.0001;
+                            return (
+                              <tr key={feat} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: isChanged ? "rgba(56, 189, 248, 0.05)" : "transparent" }}>
+                                <td style={{ padding: "0.4rem", color: isChanged ? "#38bdf8" : "#d1d5db", fontWeight: isChanged ? 700 : 400 }}>{det.label}</td>
+                                <td style={{ padding: "0.4rem", color: "#9ca3af" }}>{det.baseline_value}</td>
+                                <td style={{ padding: "0.4rem", color: isChanged ? "#ffffff" : "#9ca3af", fontWeight: isChanged ? 700 : 400 }}>{det.scenario_value}</td>
+                                <td style={{ padding: "0.4rem", color: det.delta > 0 ? "#34d399" : (det.delta < 0 ? "#f43f5e" : "#6b7280"), fontWeight: 600 }}>
+                                  {det.delta > 0 ? `+${det.delta}` : det.delta}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* Explicit Scientific Disclaimer */}
+                  <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "0.75rem", fontSize: "0.72rem", color: "#9ca3af", fontStyle: "italic", lineHeight: 1.4 }}>
+                    ⚠️ <strong>Planning Disclaimer:</strong> {simulationResult.disclaimer}
+                  </div>
+                </div>
+              ) : (
+                <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "4rem 2rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)", textAlign: "center", color: "#9ca3af" }}>
+                  <div style={{ fontSize: "2rem", marginBottom: "0.5rem" }}>🌿</div>
+                  <h3 style={{ fontSize: "1.1rem", color: "#ffffff", marginBottom: "0.4rem" }}>Select an Intervention & Click Run Simulation</h3>
+                  <p style={{ fontSize: "0.85rem", maxWidth: "450px", margin: "0 auto" }}>
+                    Simulate how increasing vegetation canopy, installing green roofs, or adding cool reflective coatings affects model-estimated surface temperatures.
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
 
       {/* Footer */}
       <footer style={{ padding: "1rem 2rem", borderTop: "1px solid rgba(255,255,255,0.05)", textAlign: "center", color: "#6b7280", fontSize: "0.75rem" }}>
-        UrbanCool AI — Scientifically Defensible Urban Heat Intelligence • Phase 3C Explainable AI (SHAP) • Powered by Google Earth Engine & XGBoost
+        UrbanCool AI — Scientifically Defensible Urban Heat Intelligence • Phase 4 Scenario Lab MVP • Powered by Google Earth Engine & XGBoost
       </footer>
     </div>
   );
