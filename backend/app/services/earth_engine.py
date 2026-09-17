@@ -465,10 +465,13 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
         ndbi_p75 = _percentile(ndbi_values, 0.75)
         ndwi_p25 = _percentile(ndwi_values, 0.25)
 
-        # Calculate Pearson correlations across valid land cells
+        # Calculate full Pearson correlation matrix across valid land cells
         r_lst_ndvi = _pearson_correlation(lst_values, ndvi_values)
         r_lst_ndbi = _pearson_correlation(lst_values, ndbi_values)
         r_lst_ndwi = _pearson_correlation(lst_values, ndwi_values)
+        r_ndvi_ndbi = _pearson_correlation(ndvi_values, ndbi_values)
+        r_ndvi_ndwi = _pearson_correlation(ndvi_values, ndwi_values)
+        r_ndbi_ndwi = _pearson_correlation(ndbi_values, ndwi_values)
 
         # Filter hotspots (LST >= P75) and calculate severity & driver indicators
         hotspots = []
@@ -530,7 +533,10 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
             "correlations": {
                 "lst_vs_ndvi": r_lst_ndvi,
                 "lst_vs_ndbi": r_lst_ndbi,
-                "lst_vs_ndwi": r_lst_ndwi
+                "lst_vs_ndwi": r_lst_ndwi,
+                "ndvi_vs_ndbi": r_ndvi_ndbi,
+                "ndvi_vs_ndwi": r_ndvi_ndwi,
+                "ndbi_vs_ndwi": r_ndbi_ndwi
             },
             "hotspots": hotspots
         }
