@@ -352,7 +352,7 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
     Unmasked rectangular AOI sampling contained 640 total cells, including ocean pixels with low LST (~27.7°C)
     and negative NDVI (<0), creating an artificial positive correlation (r = +0.7044). Filtering to valid land cells
     (278 cells) reveals the true urban surface dynamics: NDVI correlates strongly negatively with LST (r = -0.8905),
-    confirming vegetation's thermal cooling effect over Mumbai land area.
+    demonstrating a strong negative spatial association between NDVI and LST over the Mumbai land area.
     """
     try:
         initialize_earth_engine()
