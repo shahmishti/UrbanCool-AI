@@ -128,11 +128,47 @@ interface SimulationResponse {
   baseline_predicted_lst_c: number;
   scenario_predicted_lst_c: number;
   delta_lst_c: number;
+  is_quantitative_enabled: boolean;
   intervention_type: string;
   intensity_pct: number;
   methodology: string;
   plain_language_explanation: string;
   modified_features: Record<string, ModifiedFeatureDetail>;
+  disclaimer: string;
+}
+
+interface MatchedInterventionOption {
+  intervention_type: string;
+  label: string;
+  is_quantitative_supported: boolean;
+  conditional_cooling_delta_lst_c: number | null;
+  formatted_cooling: string;
+  reason: string;
+}
+
+interface PlanningCandidate {
+  rank: number;
+  cell_id: string;
+  centroid: { lat: number; lon: number };
+  observed_lst_c: number;
+  planning_priority_score: number;
+  priority_category: string;
+  sub_scores: {
+    heat_severity_subscore: number;
+    vegetation_deficit_subscore: number;
+    built_exposure_subscore: number;
+  };
+  strongest_model_drivers: string[];
+  recommended_interventions: MatchedInterventionOption[];
+  plain_language_summary: string;
+}
+
+interface InterventionsApiResponse {
+  title: string;
+  total_candidates_analyzed: number;
+  top_candidates_count: number;
+  scoring_formula: string;
+  planning_candidates: PlanningCandidate[];
   disclaimer: string;
 }
 
@@ -153,6 +189,10 @@ export default function Dashboard() {
   const [simulationResult, setSimulationResult] = useState<SimulationResponse | null>(null);
   const [simulating, setSimulating] = useState<boolean>(false);
 
+  // Intervention Prioritization State
+  const [interventionsData, setInterventionsData] = useState<InterventionsApiResponse | null>(null);
+  const [interventionsLoading, setInterventionsLoading] = useState<boolean>(false);
+
   const [loading, setLoading] = useState<boolean>(true);
   const [driverLoading, setDriverLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -166,11 +206,12 @@ export default function Dashboard() {
       setLoading(true);
       setError(null);
       try {
-        const [resLst, resIndices, resHotspots, resGlobalDrivers] = await Promise.all([
+        const [resLst, resIndices, resHotspots, resGlobalDrivers, resInterventions] = await Promise.all([
           fetch(`${API_BASE_URL}/api/lst/mumbai`),
           fetch(`${API_BASE_URL}/api/indices/mumbai`),
           fetch(`${API_BASE_URL}/api/hotspots/mumbai`),
           fetch(`${API_BASE_URL}/api/drivers/global`),
+          fetch(`${API_BASE_URL}/api/interventions?limit=50`),
         ]);
 
         if (!resLst.ok || !resIndices.ok || !resHotspots.ok) {
@@ -188,6 +229,11 @@ export default function Dashboard() {
         if (resGlobalDrivers.ok) {
           const dataGlobal = await resGlobalDrivers.json();
           setGlobalDrivers(dataGlobal);
+        }
+
+        if (resInterventions.ok) {
+          const dataInterv = await resInterventions.json();
+          setInterventionsData(dataInterv);
         }
 
         // Select hottest hotspot by default
@@ -254,6 +300,17 @@ export default function Dashboard() {
     }
   };
 
+  // Switch to scenario tab for a candidate cell
+  const handleInvestigateCandidate = (cand: PlanningCandidate) => {
+    if (hotspotData?.hotspots) {
+      const found = hotspotData.hotspots.find((h) => h.id === cand.cell_id);
+      if (found) {
+        setSelectedHotspot(found);
+      }
+    }
+    setActiveTab("scenario");
+  };
+
   // Construct tile URLs dictionary for map layer switcher
   const tileUrls = {
     LST: lstData?.map_layer?.tile_url,
@@ -304,7 +361,7 @@ export default function Dashboard() {
                 fontWeight: 600,
               }}
             >
-              Phase 4 — Scenario Lab MVP
+              Phase 5 — Intervention Prioritization MVP
             </span>
           </div>
           <p style={{ color: "#9ca3af", fontSize: "0.875rem", margin: "0.25rem 0 0 0" }}>
@@ -785,8 +842,8 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* View 3 & 4: Cooling Scenario Lab MVP */}
-        {(activeTab === "scenario" || activeTab === "intervention") && (
+        {/* View 3: Cooling Scenario Lab MVP */}
+        {activeTab === "scenario" && (
           <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", gap: "1.5rem", alignItems: "start" }}>
             
             {/* Left Column: Scenario Controls */}
@@ -826,10 +883,10 @@ export default function Dashboard() {
                 </label>
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
                   {[
-                    { id: "urban_greening", label: "🌳 Urban Greening (Tree Canopy Addition)", tag: "XGBoost ML Model" },
-                    { id: "green_roofs", label: "🏡 Green Roof Conversion", tag: "XGBoost ML Model" },
-                    { id: "cool_roofs", label: "☀️ Cool / High-Albedo Roof Coatings", tag: "Physics/Literature" },
-                    { id: "blue_green_infrastructure", label: "🌊 Blue-Green Infrastructure (Wetlands)", tag: "XGBoost ML Model" },
+                    { id: "urban_greening", label: "Urban Greening (Tree Canopy Addition)", tag: "XGBoost ML Model" },
+                    { id: "green_roofs", label: "Green Roof Conversion", tag: "XGBoost ML Model" },
+                    { id: "cool_roofs", label: "Cool / High-Albedo Roof Coatings", tag: "Conceptual Only" },
+                    { id: "blue_green_infrastructure", label: "Blue-Green Infrastructure (Wetlands)", tag: "XGBoost ML Model" },
                   ].map((opt) => (
                     <div
                       key={opt.id}
@@ -901,7 +958,7 @@ export default function Dashboard() {
               </button>
 
               <div style={{ fontSize: "0.7rem", color: "#6b7280", fontStyle: "italic", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "0.75rem" }}>
-                * Evaluates baseline XGBoost predictions against scenario feature modifications or physics-based estimates.
+                * Evaluates baseline XGBoost predictions against assumed scenario feature modifications.
               </div>
             </div>
 
@@ -1023,11 +1080,184 @@ export default function Dashboard() {
             </div>
           </div>
         )}
+
+        {/* View 4: Intervention Prioritization View */}
+        {activeTab === "intervention" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+            
+            {/* Header Card */}
+            <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div>
+                  <span style={{ fontSize: "0.75rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    Phase 5 — Planning Priority Matrix
+                  </span>
+                  <h2 style={{ fontSize: "1.35rem", fontWeight: 800, color: "#ffffff", margin: "0.1rem 0" }}>
+                    Mumbai Hotspot Intervention Planning Priorities
+                  </h2>
+                </div>
+                <span style={{ fontSize: "0.75rem", color: "#38bdf8", background: "rgba(56, 189, 248, 0.15)", padding: "0.3rem 0.75rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.3)", fontWeight: 600 }}>
+                  Ranked Top 50 Land Hotspots
+                </span>
+              </div>
+
+              {/* Scoring Formula Box */}
+              <div style={{ marginTop: "1rem", background: "rgba(15, 23, 42, 0.8)", padding: "1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
+                <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#38bdf8", display: "block", marginBottom: "0.3rem" }}>
+                  Planning Priority Score Formula:
+                </span>
+                <code style={{ fontSize: "0.82rem", color: "#e5e7eb", background: "rgba(0,0,0,0.3)", padding: "0.3rem 0.6rem", borderRadius: "4px", display: "block", marginBottom: "0.5rem" }}>
+                  {interventionsData?.scoring_formula || "Planning Priority Score = 0.50 * Heat_Severity + 0.30 * Vegetation_Deficit + 0.20 * Built_Exposure"}
+                </code>
+                <p style={{ fontSize: "0.75rem", color: "#9ca3af", margin: 0, fontStyle: "italic", lineHeight: 1.35 }}>
+                  * {interventionsData?.disclaimer || "Priority reflects surface heat severity and model-based intervention potential. It does not currently include population vulnerability, cost, health risk, or implementation feasibility."}
+                </p>
+              </div>
+            </div>
+
+            {/* Candidates Ranked List */}
+            {interventionsData ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                {interventionsData.planning_candidates.map((cand) => (
+                  <div
+                    key={cand.cell_id}
+                    style={{
+                      background: "rgba(17, 24, 39, 0.7)",
+                      padding: "1.25rem",
+                      borderRadius: "12px",
+                      border: cand.priority_category === "High Planning Priority" ? "1px solid rgba(244, 63, 94, 0.4)" : "1px solid rgba(255,255,255,0.1)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "0.85rem",
+                    }}
+                  >
+                    {/* Header Row */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <span
+                          style={{
+                            width: "32px",
+                            height: "32px",
+                            borderRadius: "50%",
+                            background: cand.rank <= 3 ? "#f43f5e" : "#38bdf8",
+                            color: "#ffffff",
+                            fontWeight: 800,
+                            fontSize: "0.85rem",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          #{cand.rank}
+                        </span>
+                        <div>
+                          <strong style={{ fontSize: "1.1rem", color: "#ffffff" }}>{cand.cell_id}</strong>
+                          <span style={{ fontSize: "0.72rem", color: "#9ca3af", marginLeft: "0.6rem" }}>
+                            Centroid: {cand.centroid.lat.toFixed(4)}, {cand.centroid.lon.toFixed(4)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+                        <div style={{ textAlign: "right" }}>
+                          <span style={{ fontSize: "0.7rem", color: "#9ca3af", display: "block" }}>Observed LST</span>
+                          <strong style={{ fontSize: "1.1rem", color: "#f43f5e" }}>{cand.observed_lst_c} °C</strong>
+                        </div>
+                        <div
+                          style={{
+                            padding: "0.4rem 0.8rem",
+                            borderRadius: "8px",
+                            background: cand.priority_category === "High Planning Priority" ? "rgba(244, 63, 94, 0.15)" : "rgba(251, 146, 60, 0.15)",
+                            border: cand.priority_category === "High Planning Priority" ? "1px solid rgba(244, 63, 94, 0.4)" : "1px solid rgba(251, 146, 60, 0.4)",
+                            color: cand.priority_category === "High Planning Priority" ? "#f43f5e" : "#fb923c",
+                            fontWeight: 800,
+                            fontSize: "0.85rem",
+                            textAlign: "center",
+                          }}
+                        >
+                          Score: {cand.planning_priority_score} / 100
+                          <span style={{ fontSize: "0.68rem", display: "block", fontWeight: 500 }}>{cand.priority_category}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Plain Language Summary */}
+                    <p style={{ fontSize: "0.82rem", color: "#e5e7eb", margin: 0, lineHeight: 1.4, background: "rgba(15, 23, 42, 0.6)", padding: "0.6rem 0.8rem", borderRadius: "6px" }}>
+                      💡 {cand.plain_language_summary}
+                    </p>
+
+                    {/* Recommended Interventions Options */}
+                    <div>
+                      <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#9ca3af", display: "block", marginBottom: "0.4rem" }}>
+                        Candidate Intervention Options:
+                      </span>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "0.6rem" }}>
+                        {cand.recommended_interventions.map((opt) => (
+                          <div
+                            key={opt.intervention_type}
+                            style={{
+                              background: "rgba(15, 23, 42, 0.8)",
+                              padding: "0.6rem 0.75rem",
+                              borderRadius: "8px",
+                              border: "1px solid rgba(255,255,255,0.06)",
+                            }}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.2rem" }}>
+                              <strong style={{ fontSize: "0.78rem", color: "#f3f4f6" }}>{opt.label}</strong>
+                              <span
+                                style={{
+                                  fontSize: "0.65rem",
+                                  fontWeight: 600,
+                                  color: opt.is_quantitative_supported ? "#34d399" : "#9ca3af",
+                                  background: opt.is_quantitative_supported ? "rgba(52, 211, 153, 0.15)" : "rgba(255, 255, 255, 0.08)",
+                                  padding: "0.15rem 0.4rem",
+                                  borderRadius: "4px",
+                                }}
+                              >
+                                {opt.formatted_cooling}
+                              </span>
+                            </div>
+                            <p style={{ fontSize: "0.72rem", color: "#9ca3af", margin: 0, lineHeight: 1.3 }}>
+                              {opt.reason}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Action Button */}
+                    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.2rem" }}>
+                      <button
+                        onClick={() => handleInvestigateCandidate(cand)}
+                        style={{
+                          padding: "0.45rem 0.9rem",
+                          borderRadius: "6px",
+                          background: "rgba(56, 189, 248, 0.15)",
+                          color: "#38bdf8",
+                          border: "1px solid rgba(56, 189, 248, 0.3)",
+                          fontSize: "0.78rem",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        🚀 Investigate & Simulate Cell {cand.cell_id} in Scenario Lab →
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div style={{ color: "#9ca3af", fontSize: "0.875rem", padding: "2rem", textAlign: "center" }}>
+                Loading intervention planning priorities...
+              </div>
+            )}
+          </div>
+        )}
       </main>
 
       {/* Footer */}
       <footer style={{ padding: "1rem 2rem", borderTop: "1px solid rgba(255,255,255,0.05)", textAlign: "center", color: "#6b7280", fontSize: "0.75rem" }}>
-        UrbanCool AI — Scientifically Defensible Urban Heat Intelligence • Phase 4 Scenario Lab MVP • Powered by Google Earth Engine & XGBoost
+        UrbanCool AI — Scientifically Defensible Urban Heat Intelligence • Phase 5 Intervention Prioritization MVP • Powered by Google Earth Engine & XGBoost
       </footer>
     </div>
   );
