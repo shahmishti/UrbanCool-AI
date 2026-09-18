@@ -253,11 +253,12 @@ export default function Dashboard() {
 
   // Fetch cell SHAP explanation whenever selectedHotspot changes
   useEffect(() => {
-    if (!selectedHotspot) return;
+    if (!selectedHotspot || !selectedHotspot.id) return;
+    const targetCellId = selectedHotspot.id;
     async function fetchCellExplanation() {
       setDriverLoading(true);
       try {
-        const res = await fetch(`${API_BASE_URL}/api/drivers/${selectedHotspot.id}`);
+        const res = await fetch(`${API_BASE_URL}/api/drivers/${targetCellId}`);
         if (res.ok) {
           const data: LocalDriverExplanation = await res.json();
           setDriverExplanation(data);
@@ -353,7 +354,7 @@ export default function Dashboard() {
             <span
               style={{
                 fontSize: "0.7rem",
-                padding: "0.25rem 0.6rem",
+                padding: "0.25rem 0.65rem",
                 borderRadius: "9999px",
                 backgroundColor: "rgba(56, 189, 248, 0.15)",
                 color: "#38bdf8",
@@ -361,18 +362,18 @@ export default function Dashboard() {
                 fontWeight: 600,
               }}
             >
-              Phase 5 — Intervention Prioritization MVP
+              2023–2024 Satellite Composite Analysis
             </span>
           </div>
           <p style={{ color: "#9ca3af", fontSize: "0.875rem", margin: "0.25rem 0 0 0" }}>
-            Urban Heat Intelligence & Cooling Decision Support • <strong>Mumbai GAUL Land Area (278 Grid Cells)</strong>
+            Urban Heat Intelligence & Cooling Decision Support • <strong>GAUL Mumbai Land Area (278 Grid Cells)</strong>
           </p>
         </div>
 
         {/* Navigation Tabs */}
-        <nav style={{ display: "flex", gap: "0.5rem", background: "rgba(15, 23, 42, 0.6)", padding: "0.35rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.05)" }}>
+        <nav style={{ display: "flex", gap: "0.4rem", background: "rgba(15, 23, 42, 0.6)", padding: "0.35rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.05)" }}>
           {[
-            { id: "dashboard", label: "Overview & Map" },
+            { id: "dashboard", label: "Overview & Heat Map" },
             { id: "explorer", label: "Hotspot Inspector" },
             { id: "drivers", label: "Model Drivers (SHAP)" },
             { id: "scenario", label: "Cooling Scenario Lab" },
@@ -382,9 +383,9 @@ export default function Dashboard() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
               style={{
-                padding: "0.5rem 1rem",
+                padding: "0.5rem 0.9rem",
                 borderRadius: "7px",
-                fontSize: "0.85rem",
+                fontSize: "0.83rem",
                 fontWeight: activeTab === tab.id ? 700 : 500,
                 color: activeTab === tab.id ? "#ffffff" : "#9ca3af",
                 backgroundColor: activeTab === tab.id ? "rgba(56, 189, 248, 0.2)" : "transparent",
@@ -398,6 +399,66 @@ export default function Dashboard() {
           ))}
         </nav>
       </header>
+
+      {/* Workflow Guidance Banner */}
+      <div
+        style={{
+          background: "rgba(15, 23, 42, 0.8)",
+          borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
+          padding: "0.6rem 2rem",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "0.5rem",
+          fontSize: "0.78rem",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#9ca3af" }}>
+          <span style={{ fontWeight: 700, color: "#38bdf8" }}>Decision Workflow:</span>
+          {[
+            { step: 1, id: "dashboard", name: "Explore Heat" },
+            { step: 2, id: "explorer", name: "Select Hotspot" },
+            { step: 3, id: "drivers", name: "Model Drivers" },
+            { step: 4, id: "scenario", name: "Explore Scenario" },
+            { step: 5, id: "intervention", name: "View Priority" },
+          ].map((s, idx, arr) => (
+            <span key={s.id} style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+              <button
+                onClick={() => setActiveTab(s.id as any)}
+                style={{
+                  background: activeTab === s.id ? "rgba(56, 189, 248, 0.2)" : "transparent",
+                  border: activeTab === s.id ? "1px solid rgba(56, 189, 248, 0.4)" : "1px solid transparent",
+                  color: activeTab === s.id ? "#ffffff" : "#9ca3af",
+                  fontWeight: activeTab === s.id ? 700 : 500,
+                  fontSize: "0.76rem",
+                  padding: "0.15rem 0.5rem",
+                  borderRadius: "4px",
+                  cursor: "pointer",
+                }}
+              >
+                {s.step}. {s.name}
+              </button>
+              {idx < arr.length - 1 && <span style={{ color: "#4b5563" }}>→</span>}
+            </span>
+          ))}
+        </div>
+
+        {selectedHotspot && (
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: "rgba(56, 189, 248, 0.1)", padding: "0.2rem 0.6rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.25)" }}>
+            <span style={{ color: "#9ca3af" }}>Active Cell:</span>
+            <strong style={{ color: "#ffffff" }}>{selectedHotspot.id}</strong>
+            <span style={{ color: "#f43f5e", fontWeight: 700 }}>{selectedHotspot.mean_lst_c}°C LST</span>
+            <span style={{ color: "#6b7280" }}>|</span>
+            <button
+              onClick={() => setActiveTab("scenario")}
+              style={{ background: "transparent", border: "none", color: "#38bdf8", fontWeight: 700, cursor: "pointer", padding: 0, fontSize: "0.76rem" }}
+            >
+              Simulate in Scenario Lab →
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Main Content Area */}
       <main style={{ flex: 1, padding: "1.5rem 2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -417,31 +478,31 @@ export default function Dashboard() {
               {/* KPI Cards Row */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1rem" }}>
                 <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.25rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                  <span style={{ fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Mean Land Temp</span>
+                  <span style={{ fontSize: "0.72rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Mean Land Surface Temp (LST)</span>
                   <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#f43f5e", margin: "0.35rem 0" }}>
                     {loading ? "..." : `${lstData?.mean_lst_c ?? "--"} °C`}
                   </div>
-                  <span style={{ fontSize: "0.7rem", color: "#6b7280" }}>Landsat 8/9 C2 L2 Surface Temp</span>
+                  <span style={{ fontSize: "0.7rem", color: "#6b7280" }}>Landsat 8/9 2023–2024 Composite</span>
                 </div>
 
                 <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.25rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                  <span style={{ fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Max Land Temp</span>
+                  <span style={{ fontSize: "0.72rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Max Land Surface Temp (LST)</span>
                   <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#fb923c", margin: "0.35rem 0" }}>
                     {loading ? "..." : `${lstData?.max_lst_c ?? "--"} °C`}
                   </div>
-                  <span style={{ fontSize: "0.7rem", color: "#6b7280" }}>Peak Mumbai land cell</span>
+                  <span style={{ fontSize: "0.7rem", color: "#6b7280" }}>Peak Mumbai land grid cell</span>
                 </div>
 
                 <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.25rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                  <span style={{ fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Hotspots (≥ P75)</span>
+                  <span style={{ fontSize: "0.72rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Surface Hotspots (≥ P75)</span>
                   <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#fbbf24", margin: "0.35rem 0" }}>
                     {loading ? "..." : (hotspotData?.summary?.hotspot_count ?? "--")}
                   </div>
-                  <span style={{ fontSize: "0.7rem", color: "#6b7280" }}>Out of {hotspotData?.summary?.total_valid_cells ?? 278} land cells</span>
+                  <span style={{ fontSize: "0.7rem", color: "#6b7280" }}>Out of {hotspotData?.summary?.total_valid_cells ?? 278} valid land cells</span>
                 </div>
 
                 <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.25rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                  <span style={{ fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Hotspot Threshold</span>
+                  <span style={{ fontSize: "0.72rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>Hotspot LST Threshold</span>
                   <div style={{ fontSize: "1.75rem", fontWeight: 800, color: "#38bdf8", margin: "0.35rem 0" }}>
                     {loading ? "..." : `${hotspotData?.summary?.hotspot_threshold_lst_c ?? "--"} °C`}
                   </div>
@@ -742,12 +803,26 @@ export default function Dashboard() {
             
             {/* Global SHAP Feature Importance Section */}
             <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
-              <h2 style={{ fontSize: "1.25rem", fontWeight: 700, color: "#38bdf8", marginBottom: "0.3rem" }}>
-                Explainable AI (SHAP) — Global Feature Importance
-              </h2>
-              <p style={{ fontSize: "0.875rem", color: "#9ca3af", marginBottom: "1.25rem" }}>
-                Trained XGBoost model feature attributions calculated across all 278 valid Mumbai land cells based on mean absolute SHAP value impact ($|\text{SHAP}|$).
-              </p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.6rem" }}>
+                <div>
+                  <span style={{ fontSize: "0.75rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    Explainable AI (XAI) Engine
+                  </span>
+                  <h2 style={{ fontSize: "1.3rem", fontWeight: 800, color: "#ffffff", margin: "0.1rem 0" }}>
+                    SHAP — SHapley Additive exPlanations
+                  </h2>
+                </div>
+                <span style={{ fontSize: "0.72rem", color: "#38bdf8", background: "rgba(56, 189, 248, 0.15)", padding: "0.25rem 0.6rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.3)" }}>
+                  Attribution Metric: mean |SHAP| (°C)
+                </span>
+              </div>
+
+              {/* Simple SHAP Explanation Box */}
+              <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "0.9rem 1.1rem", borderRadius: "8px", borderLeft: "4px solid #38bdf8", marginBottom: "1.25rem" }}>
+                <p style={{ fontSize: "0.83rem", color: "#e5e7eb", margin: 0, lineHeight: 1.45 }}>
+                  💡 <strong>How to interpret SHAP:</strong> SHAP shows how each feature pushed the model prediction higher or lower for Land Surface Temperature (LST) relative to the dataset baseline average. Feature attributions represent statistical model association, not causal proof.
+                </p>
+              </div>
 
               {globalDrivers ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
@@ -762,8 +837,8 @@ export default function Dashboard() {
                             ({fr.feature})
                           </span>
                         </div>
-                        <strong style={{ color: "#38bdf8", fontSize: "1.1rem" }}>
-                          {fr.overall_impact_deg_c}
+                        <strong style={{ color: "#38bdf8", fontSize: "1.05rem" }}>
+                          mean |SHAP| = {fr.mean_abs_shap.toFixed(2)} °C
                         </strong>
                       </div>
 
@@ -781,7 +856,7 @@ export default function Dashboard() {
 
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#9ca3af" }}>
                         <span>Direction: <strong style={{ color: fr.correlation_with_shap > 0 ? "#f43f5e" : "#34d399" }}>{fr.general_direction}</strong></span>
-                        <span>SHAP Correlation ($r$): <strong>{fr.correlation_with_shap}</strong></span>
+                        <span>Feature SHAP Correlation ($r$): <strong>{fr.correlation_with_shap}</strong></span>
                       </div>
                     </div>
                   ))}
@@ -797,7 +872,7 @@ export default function Dashboard() {
                 Mumbai Land Cell Bivariate Pearson Correlations
               </h2>
               <p style={{ fontSize: "0.85rem", color: "#9ca3af", marginBottom: "1.25rem" }}>
-                Spatial Pearson correlation coefficients ($r$) calculated across all 278 valid land grid cells (GAUL Mumbai City + Mumbai Suburban boundary, JRC land mask).
+                Spatial Pearson correlation coefficients ($r$) calculated across all 278 valid land grid cells (GAUL Mumbai boundary, JRC land mask).
               </p>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.25rem" }}>
@@ -808,13 +883,13 @@ export default function Dashboard() {
                     r = -0.8905
                   </strong>
                   <p style={{ fontSize: "0.75rem", color: "#d1d5db", margin: 0 }}>
-                    Strong negative spatial association across Mumbai land cells. Dense vegetation Canopy is associated with lower surface temperatures.
+                    Strong negative spatial association across Mumbai land cells. Dense vegetation canopy is associated with lower surface temperatures.
                   </p>
                 </div>
 
                 {/* LST vs NDBI */}
                 <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1.25rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <span style={{ fontSize: "0.8rem", color: "#9ca3af", display: "block" }}>LST vs NDBI (Built-Up Index)</span>
+                  <span style={{ fontSize: "0.8rem", color: "#9ca3af", display: "block" }}>LST vs NDBI (Built-Up Surface Index)</span>
                   <strong style={{ fontSize: "2rem", color: "#f43f5e", display: "block", margin: "0.4rem 0" }}>
                     r = +0.8185
                   </strong>
@@ -836,7 +911,7 @@ export default function Dashboard() {
               </div>
 
               <div style={{ fontSize: "0.72rem", color: "#6b7280", marginTop: "1.25rem", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "0.75rem", fontStyle: "italic" }}>
-                * All correlation metrics represent spatial associations across land cells in Mumbai. They do not constitute causal proof.
+                * All correlation metrics represent spatial associations across land cells in Mumbai. Model attribution does not establish causation.
               </div>
             </div>
           </div>
@@ -995,27 +1070,29 @@ export default function Dashboard() {
                   {/* Temperature Comparison KPI Cards */}
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "1rem" }}>
                     <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
-                      <span style={{ fontSize: "0.72rem", color: "#9ca3af", display: "block" }}>Baseline Model LST</span>
+                      <span style={{ fontSize: "0.72rem", color: "#9ca3af", display: "block" }}>Model-Estimated Baseline LST</span>
                       <strong style={{ fontSize: "1.5rem", color: "#f43f5e", display: "block", margin: "0.2rem 0" }}>
                         {simulationResult.baseline_predicted_lst_c} °C
                       </strong>
-                      <span style={{ fontSize: "0.68rem", color: "#6b7280" }}>Observed: {simulationResult.observed_lst_c}°C</span>
+                      <span style={{ fontSize: "0.68rem", color: "#6b7280" }}>Observed LST: {simulationResult.observed_lst_c}°C</span>
                     </div>
 
                     <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
-                      <span style={{ fontSize: "0.72rem", color: "#9ca3af", display: "block" }}>Scenario Model LST</span>
+                      <span style={{ fontSize: "0.72rem", color: "#9ca3af", display: "block" }}>Model-Estimated LST Under Assumed Scenario</span>
                       <strong style={{ fontSize: "1.3rem", color: simulationResult.is_quantitative_enabled ? "#38bdf8" : "#9ca3af", display: "block", margin: "0.2rem 0" }}>
-                        {simulationResult.is_quantitative_enabled ? `${simulationResult.scenario_predicted_lst_c} °C` : "N/A (Conceptual)"}
+                        {simulationResult.is_quantitative_enabled ? `${simulationResult.scenario_predicted_lst_c} °C` : "Quantitative estimate not enabled"}
                       </strong>
                       <span style={{ fontSize: "0.68rem", color: "#6b7280" }}>{simulationResult.intensity_pct}% {simulationResult.intervention_type}</span>
                     </div>
 
-                    <div style={{ background: "rgba(15, 23, 42, 0.9)", padding: "1rem", borderRadius: "10px", border: simulationResult.is_quantitative_enabled ? "1px solid rgba(52, 211, 153, 0.3)" : "1px solid rgba(255, 255, 255, 0.08)", background: simulationResult.is_quantitative_enabled ? "rgba(52, 211, 153, 0.08)" : "rgba(15, 23, 42, 0.8)" }}>
-                      <span style={{ fontSize: "0.72rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#9ca3af", display: "block", fontWeight: 700 }}>Estimated ΔLST</span>
+                    <div style={{ padding: "1rem", borderRadius: "10px", border: simulationResult.is_quantitative_enabled ? "1px solid rgba(52, 211, 153, 0.3)" : "1px solid rgba(255, 255, 255, 0.08)", background: simulationResult.is_quantitative_enabled ? "rgba(52, 211, 153, 0.08)" : "rgba(15, 23, 42, 0.8)" }}>
+                      <span style={{ fontSize: "0.72rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#9ca3af", display: "block", fontWeight: 700 }}>Conditional ΔLST</span>
                       <strong style={{ fontSize: "1.3rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#9ca3af", display: "block", margin: "0.2rem 0" }}>
                         {simulationResult.is_quantitative_enabled ? `${simulationResult.delta_lst_c} °C` : "Conceptual Only"}
                       </strong>
-                      <span style={{ fontSize: "0.68rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#6b7280" }}>Model-estimated LST under assumed scenario</span>
+                      <span style={{ fontSize: "0.68rem", color: simulationResult.is_quantitative_enabled ? "#34d399" : "#6b7280" }}>
+                        {simulationResult.is_quantitative_enabled ? "Conditional model-estimated LST shift" : "Quantitative estimate not enabled in MVP"}
+                      </span>
                     </div>
                   </div>
 
@@ -1090,27 +1167,27 @@ export default function Dashboard() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <span style={{ fontSize: "0.75rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                    Phase 5 — Planning Priority Matrix
+                    Intervention Decision Support
                   </span>
                   <h2 style={{ fontSize: "1.35rem", fontWeight: 800, color: "#ffffff", margin: "0.1rem 0" }}>
                     Mumbai Hotspot Intervention Planning Priorities
                   </h2>
                 </div>
                 <span style={{ fontSize: "0.75rem", color: "#38bdf8", background: "rgba(56, 189, 248, 0.15)", padding: "0.3rem 0.75rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.3)", fontWeight: 600 }}>
-                  Ranked Top 50 Land Hotspots
+                  Ranked 70 Verified LST Hotspots
                 </span>
               </div>
 
               {/* Scoring Formula Box */}
               <div style={{ marginTop: "1rem", background: "rgba(15, 23, 42, 0.8)", padding: "1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
                 <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#38bdf8", display: "block", marginBottom: "0.3rem" }}>
-                  Planning Priority Score Formula:
+                  Planning Priority Score Definition:
                 </span>
                 <code style={{ fontSize: "0.82rem", color: "#e5e7eb", background: "rgba(0,0,0,0.3)", padding: "0.3rem 0.6rem", borderRadius: "4px", display: "block", marginBottom: "0.5rem" }}>
                   {interventionsData?.scoring_formula || "Planning Priority Score = 0.50 * Heat_Severity + 0.30 * Vegetation_Deficit + 0.20 * Built_Exposure"}
                 </code>
                 <p style={{ fontSize: "0.75rem", color: "#9ca3af", margin: 0, fontStyle: "italic", lineHeight: 1.35 }}>
-                  * {interventionsData?.disclaimer || "Priority reflects surface heat severity and model-based intervention potential. It does not currently include population vulnerability, cost, health risk, or implementation feasibility."}
+                  * {interventionsData?.disclaimer || "Planning Priority Score based on surface heat severity, vegetation deficit, and built-surface exposure across Mumbai hotspots. It does NOT currently include population vulnerability, cost, health risk, socioeconomic demographics, or engineering implementation feasibility."}
                 </p>
               </div>
             </div>

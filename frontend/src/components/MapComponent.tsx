@@ -32,6 +32,7 @@ interface MapProps {
   hotspots: Hotspot[];
   selectedHotspot: Hotspot | null;
   onSelectHotspot: (hotspot: Hotspot) => void;
+  onLayerChange?: (layer: "LST" | "NDVI" | "NDBI" | "NDWI") => void;
 }
 
 // Controller component to smoothly fly map to selected hotspot
@@ -219,16 +220,16 @@ export default function MapComponent({
         }}
       >
         <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#9ca3af", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-          Legend: {activeLayer} Layer
+          Legend: {activeLayer === "LST" ? "Land Surface Temp (LST)" : `${activeLayer} Index`}
         </div>
 
         {activeLayer === "LST" && (
           <div>
             <div style={{ height: "10px", borderRadius: "4px", background: "linear-gradient(to right, #0000ff, #00ffff, #ffff00, #ff7800, #ff0000)", marginBottom: "4px" }}></div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "#d1d5db" }}>
-              <span>20°C (Cooler)</span>
-              <span>32.8°C</span>
-              <span>45°C+ (Hot)</span>
+              <span>30.3°C (Min)</span>
+              <span>37.7°C (Hotspot)</span>
+              <span>42.4°C (Peak)</span>
             </div>
           </div>
         )}
