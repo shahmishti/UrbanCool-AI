@@ -657,6 +657,8 @@ export default function Dashboard() {
         {/* 6. Early Warning Alerts & HAP Console */}
         {activeTab === "alerts" && (
           <EarlyWarningAlertsView
+            onNavigateToRiskMap={() => setActiveTab("risk_map")}
+            onNavigateToForecast={() => setActiveTab("forecast")}
             onNavigateToIntelligence={() => setActiveTab("urban_intelligence")}
             onNavigateToMitigation={() => setActiveTab("mitigation")}
           />
