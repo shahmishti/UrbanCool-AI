@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import Map from "@/components/Map";
+import { calculateThermalStress } from "@/services/thermal-stress/thermal-stress-engine";
+import type { ThermalStressInputs } from "@/services/thermal-stress/types";
 
 interface Hotspot {
   id: string;
@@ -59,6 +61,7 @@ interface OverviewDashboardProps {
   setSelectedHotspot: (hs: Hotspot | null) => void;
   loading: boolean;
   onNavigate: (tab: any, subTab?: any) => void;
+  onConditionsChange?: (inputs: ThermalStressInputs) => void;
 }
 
 export default function OverviewDashboardView({
@@ -97,6 +100,24 @@ export default function OverviewDashboardView({
   };
 
   const curr = demoStations[selectedStation];
+
+  const thermalResult = React.useMemo(() => {
+    return calculateThermalStress({
+      temperature: curr.air_temp_c,
+      humidity: curr.rh_pct,
+      windSpeed: curr.wind_kmh,
+      solarRadiation: curr.solar_rad_wm2,
+    });
+  }, [curr.air_temp_c, curr.rh_pct, curr.wind_kmh, curr.solar_rad_wm2]);
+
+  React.useEffect(() => {
+    onConditionsChange?.({
+      temperature: curr.air_temp_c,
+      humidity: curr.rh_pct,
+      windSpeed: curr.wind_kmh,
+      solarRadiation: curr.solar_rad_wm2,
+    });
+  }, [selectedStation, onConditionsChange, curr.air_temp_c, curr.rh_pct, curr.wind_kmh, curr.solar_rad_wm2]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -333,57 +354,76 @@ export default function OverviewDashboardView({
                 style={{
                   fontSize: "0.65rem",
                   fontWeight: 700,
-                  color: "#fb923c",
-                  backgroundColor: "rgba(251, 146, 60, 0.15)",
+                  color: "#34d399",
+                  backgroundColor: "rgba(52, 211, 153, 0.15)",
                   padding: "0.2rem 0.6rem",
                   borderRadius: "9999px",
-                  border: "1px solid rgba(251, 146, 60, 0.4)",
+                  border: "1px solid rgba(52, 211, 153, 0.4)",
                   textTransform: "uppercase",
                   letterSpacing: "0.04em",
                 }}
               >
-                Awaiting calculation / Demo
+                Engine Active &bull; Live Calculated
               </span>
             </div>
 
-            {/* Target Metrics */}
-            <div style={{ margin: "0.75rem 0", background: "rgba(15, 23, 42, 0.75)", padding: "0.75rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.06)" }}>
-              <div style={{ fontSize: "0.7rem", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700, marginBottom: "0.25rem" }}>
-                Target Biometeorological Standard Metrics:
+            {/* Target Metrics with Live Values */}
+            <div style={{ margin: "0.6rem 0", background: "rgba(15, 23, 42, 0.75)", padding: "0.75rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem" }}>
+                <div>
+                  <div style={{ fontSize: "0.64rem", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>Heat Index</div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: thermalResult.heatIndex.categoryColor }}>
+                    {thermalResult.heatIndex.value}°C
+                  </div>
+                  <div style={{ fontSize: "0.62rem", color: "#64748b" }}>{thermalResult.heatIndex.category}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: "0.64rem", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>Est. WBGT</div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: thermalResult.wbgt.categoryColor }}>
+                    {thermalResult.wbgt.value}°C
+                  </div>
+                  <div style={{ fontSize: "0.62rem", color: "#64748b" }}>{thermalResult.wbgt.category}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: "0.64rem", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>Est. UTCI</div>
+                  <div style={{ fontSize: "1.1rem", fontWeight: 800, color: thermalResult.utci.categoryColor }}>
+                    {thermalResult.utci.value}°C
+                  </div>
+                  <div style={{ fontSize: "0.62rem", color: "#64748b" }}>{thermalResult.utci.category}</div>
+                </div>
               </div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#f8fafc" }}>
-                WBGT &bull; UTCI &bull; Heat Index
-              </div>
-              <span style={{ fontSize: "0.66rem", color: "#64748b" }}>
-                Wet-Bulb Globe Temp (ISO 7243) + Universal Thermal Climate Index + NOAA Heat Index
-              </span>
             </div>
 
-            {/* Prominent Risk Value Card */}
+            {/* Prominent Overall Risk Value Card */}
             <div
               style={{
-                background: "rgba(244, 63, 94, 0.08)",
-                border: "1px dashed rgba(244, 63, 94, 0.4)",
+                background: "rgba(244, 63, 94, 0.12)",
+                border: "1px solid rgba(244, 63, 94, 0.4)",
                 borderRadius: "10px",
                 padding: "0.85rem",
                 textAlign: "center",
-                margin: "0.6rem 0",
+                margin: "0.5rem 0",
               }}
             >
-              <span style={{ fontSize: "0.68rem", color: "#fb7185", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", display: "block" }}>
-                Calculated Human Thermal Stress Index
-              </span>
-              <div style={{ fontSize: "2.3rem", fontWeight: 900, color: "#cbd5e1", margin: "0.15rem 0" }}>
-                —
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: "0.68rem", color: "#fb7185", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  Overall Human Thermal Stress
+                </span>
+                <span style={{ fontSize: "0.65rem", color: "#94a3b8" }}>
+                  Confidence: {(thermalResult.confidence * 100).toFixed(0)}%
+                </span>
               </div>
-              <span style={{ fontSize: "0.68rem", color: "#94a3b8", fontStyle: "italic" }}>
-                (Uncalculated &bull; Awaiting Phase 2 live IoT and NWP data ingestion)
-              </span>
+              <div style={{ fontSize: "2rem", fontWeight: 900, color: "#f43f5e", margin: "0.2rem 0" }}>
+                {thermalResult.overallLevel}
+              </div>
+              <div style={{ fontSize: "0.72rem", color: "#cbd5e1" }}>
+                Composite Biometeorological Score: <strong>{thermalResult.overallScore}</strong> / 100
+              </div>
             </div>
 
             {/* Simple Scientific Explanation */}
             <div style={{ background: "rgba(15, 23, 42, 0.5)", padding: "0.65rem 0.85rem", borderRadius: "8px", borderLeft: "3px solid #f43f5e", fontSize: "0.72rem", color: "#cbd5e1", lineHeight: 1.45 }}>
-              💡 <strong>Thermal Stress &ne; Surface Heat:</strong> Thermal stress evaluates physiological heat strain on human internal organs and sweat mechanics. Surface heat is physical solar radiance absorbed by pavements and roofs.
+              💡 <strong>Bioclimatic Synthesis:</strong> Computed using NOAA Rothfusz HI ({thermalResult.heatIndex.status}), ISO 7243 outdoor sWBGT ({thermalResult.wbgt.status}), and Bröde UTCI ({thermalResult.utci.status}).
             </div>
           </div>
 

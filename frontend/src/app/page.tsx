@@ -10,6 +10,7 @@ import LiveConditionsView from "@/components/sih/LiveConditionsView";
 import ThermalStressView from "@/components/sih/ThermalStressView";
 import EarlyWarningAlertsView from "@/components/sih/EarlyWarningAlertsView";
 import OverviewDashboardView from "@/components/sih/OverviewDashboardView";
+import type { ThermalStressInputs } from "@/services/thermal-stress/thermal-stress-engine";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -195,6 +196,15 @@ export default function Dashboard() {
   const [urbanSubTab, setUrbanSubTab] = useState<"satellite_map" | "drivers">("satellite_map");
   const [mitigationSubTab, setMitigationSubTab] = useState<"scenario" | "prioritization">("scenario");
   const [activeLayer, setActiveLayer] = useState<"LST" | "NDVI" | "NDBI" | "NDWI">("LST");
+
+  // Live Conditions → Thermal Stress pipeline: lifted state
+  // Default is IMD Santacruz station values (matches LiveConditionsView default)
+  const [liveConditionsInputs, setLiveConditionsInputs] = useState<ThermalStressInputs>({
+    temperature: 36.4,
+    humidity: 72,
+    windSpeed: 12.5,
+    solarRadiation: 865,
+  });
 
   const [lstData, setLstData] = useState<LstData | null>(null);
   const [indicesData, setIndicesData] = useState<IndicesData | null>(null);
@@ -607,12 +617,14 @@ export default function Dashboard() {
             setSelectedHotspot={setSelectedHotspot}
             loading={loading}
             onNavigate={handleStoryNavigate}
+            onConditionsChange={setLiveConditionsInputs}
           />
         )}
 
-        {/* 2. Thermal Stress Indices View */}
+        {/* 2. Thermal Stress Indices View — receives live inputs from selected AWS station */}
         {activeTab === "thermal_stress" && (
           <ThermalStressView
+            liveInputs={liveConditionsInputs}
             onNavigateToRiskMap={() => setActiveTab("risk_map")}
           />
         )}

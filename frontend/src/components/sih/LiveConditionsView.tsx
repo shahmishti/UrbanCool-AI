@@ -1,12 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+
+interface ThermalInputsSnapshot {
+  temperature: number;
+  humidity: number;
+  windSpeed: number;
+  solarRadiation: number;
+}
 
 interface LiveConditionsProps {
   onNavigateToThermalStress?: () => void;
+  /** Called whenever the user switches weather station, so upstream components can recalculate thermal stress */
+  onConditionsChange?: (inputs: ThermalInputsSnapshot) => void;
 }
 
-export default function LiveConditionsView({ onNavigateToThermalStress }: LiveConditionsProps) {
+export default function LiveConditionsView({ onNavigateToThermalStress, onConditionsChange }: LiveConditionsProps) {
   const [selectedStation, setSelectedStation] = useState<string>("santacruz");
 
   // Representative meteorological station feeds in Mumbai
@@ -86,6 +95,19 @@ export default function LiveConditionsView({ onNavigateToThermalStress }: LiveCo
   };
 
   const curr = stations[selectedStation];
+
+  // Propagate current conditions whenever selected station changes
+  useEffect(() => {
+    if (onConditionsChange) {
+      onConditionsChange({
+        temperature: curr.temp_c,
+        humidity: curr.rh_pct,
+        windSpeed: curr.wind_kmh,
+        solarRadiation: curr.solar_rad_wm2,
+      });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedStation]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
