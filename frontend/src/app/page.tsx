@@ -648,7 +648,10 @@ export default function Dashboard() {
 
         {/* 5. Vulnerability & Health Advisory View */}
         {activeTab === "vulnerability" && (
-          <VulnerabilityAdvisoryView />
+          <VulnerabilityAdvisoryView
+            onNavigateToRiskMap={() => setActiveTab("risk_map")}
+            onNavigateToAlerts={() => setActiveTab("alerts")}
+          />
         )}
 
         {/* 6. Early Warning Alerts & HAP Console */}
