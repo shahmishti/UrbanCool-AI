@@ -632,6 +632,8 @@ export default function Dashboard() {
         {/* 3. Ward Risk Matrix View */}
         {activeTab === "risk_map" && (
           <WardRiskMatrixView
+            hotspotData={hotspotData}
+            onNavigateToForecast={() => setActiveTab("forecast")}
             onNavigateToMitigation={() => setActiveTab("mitigation")}
           />
         )}
