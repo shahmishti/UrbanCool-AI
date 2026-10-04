@@ -671,7 +671,7 @@ export default function Dashboard() {
               <div style={{ display: "flex", gap: "0.35rem", background: "rgba(15, 23, 42, 0.7)", padding: "0.3rem", borderRadius: "8px", flexWrap: "wrap" }}>
                 {[
                   { id: "satellite_map", label: "🛰️ Satellite LST & Hotspots Map" },
-                  { id: "drivers", label: "📊 Model Drivers (SHAP)" },
+                  { id: "drivers", label: "🔍 Surface Heat Drivers (SHAP)" },
                 ].map((st) => (
                   <button
                     key={st.id}
@@ -891,14 +891,19 @@ export default function Dashboard() {
                     🚀 Run Cooling Scenario for {selectedHotspot.id} →
                   </button>
 
-                  {/* SHAP EXPLAINABLE AI SECTION */}
+                  {/* URBAN HEAT INTELLIGENCE (SURFACE HEAT DRIVERS - SHAP) */}
                   <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "0.85rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.6rem" }}>
-                      <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#38bdf8" }}>
-                        Why does the model estimate heat here?
-                      </span>
-                      <span style={{ fontSize: "0.68rem", color: "#9ca3af", background: "rgba(56, 189, 248, 0.1)", padding: "0.15rem 0.4rem", borderRadius: "4px" }}>
-                        SHAP Attributions
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.6rem" }}>
+                      <div>
+                        <span style={{ fontSize: "0.7rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", display: "block" }}>
+                          Urban Heat Intelligence
+                        </span>
+                        <strong style={{ fontSize: "0.84rem", color: "#ffffff" }}>
+                          Why does this area experience persistent surface heat?
+                        </strong>
+                      </div>
+                      <span style={{ fontSize: "0.64rem", color: "#9ca3af", background: "rgba(56, 189, 248, 0.1)", padding: "0.15rem 0.4rem", borderRadius: "4px", whiteSpace: "nowrap" }}>
+                        Surface Heat Drivers (SHAP)
                       </span>
                     </div>
 
@@ -1120,117 +1125,169 @@ export default function Dashboard() {
         {urbanSubTab === "drivers" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
             
-            {/* Global SHAP Feature Importance Section */}
-            <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.6rem" }}>
+            {/* Primary Section: Urban Heat Intelligence (Surface Heat Drivers) */}
+            <div style={{ background: "rgba(17, 24, 39, 0.8)", padding: "1.5rem", borderRadius: "14px", border: "1px solid rgba(56, 189, 248, 0.25)" }}>
+              {/* Header */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.75rem", marginBottom: "0.85rem" }}>
                 <div>
-                  <span style={{ fontSize: "0.75rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                    Explainable AI (XAI) Engine
+                  <span style={{ fontSize: "0.72rem", color: "#38bdf8", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                    Supporting Analytical Feature &bull; Geospatial XAI Engine
                   </span>
-                  <h2 style={{ fontSize: "1.3rem", fontWeight: 800, color: "#ffffff", margin: "0.1rem 0" }}>
-                    SHAP — SHapley Additive exPlanations
+                  <h2 style={{ fontSize: "1.45rem", fontWeight: 900, color: "#ffffff", margin: "0.2rem 0" }}>
+                    Urban Heat Intelligence
                   </h2>
+                  <p style={{ fontSize: "0.88rem", color: "#94a3af", margin: 0 }}>
+                    Why does this area experience persistent surface heat?
+                  </p>
                 </div>
-                <span style={{ fontSize: "0.72rem", color: "#38bdf8", background: "rgba(56, 189, 248, 0.15)", padding: "0.25rem 0.6rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.3)" }}>
-                  Attribution Metric: mean |SHAP| (°C)
-                </span>
+                <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: "0.68rem", color: "#38bdf8", background: "rgba(56, 189, 248, 0.15)", padding: "0.25rem 0.6rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.3)", fontWeight: 600 }}>
+                    XGBoost Surrogate Model
+                  </span>
+                  <span style={{ fontSize: "0.68rem", color: "#818cf8", background: "rgba(129, 140, 248, 0.15)", padding: "0.25rem 0.6rem", borderRadius: "6px", border: "1px solid rgba(129, 140, 248, 0.3)", fontWeight: 600 }}>
+                    TreeSHAP Explainer
+                  </span>
+                </div>
               </div>
 
-              {/* Simple SHAP Explanation Box */}
-              <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "0.9rem 1.1rem", borderRadius: "8px", borderLeft: "4px solid #38bdf8", marginBottom: "1.25rem" }}>
-                <p style={{ fontSize: "0.83rem", color: "#e5e7eb", margin: 0, lineHeight: 1.45 }}>
-                  💡 <strong>How to interpret SHAP:</strong> SHAP shows how each feature pushed the model prediction higher or lower for Land Surface Temperature (LST) relative to the dataset baseline average. Feature attributions represent statistical model association, not causal proof.
-                </p>
+              {/* Core Conceptual Distinction Box */}
+              <div style={{ background: "rgba(15, 23, 42, 0.85)", padding: "1rem 1.25rem", borderRadius: "10px", borderLeft: "4px solid #38bdf8", marginBottom: "1rem" }}>
+                <div style={{ fontSize: "0.82rem", fontWeight: 800, color: "#38bdf8", marginBottom: "0.3rem" }}>
+                  🔬 Conceptual Framework: Thermal Stress vs. Urban Heat Intelligence
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem", fontSize: "0.78rem", lineHeight: 1.45, marginTop: "0.4rem" }}>
+                  <div style={{ background: "rgba(17, 24, 39, 0.6)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid rgba(244, 63, 94, 0.2)" }}>
+                    <strong style={{ color: "#f43f5e", display: "block", marginBottom: "0.15rem" }}>
+                      Human Thermal Stress = Human Heat Exposure
+                    </strong>
+                    <span style={{ color: "#cbd5e1" }}>
+                      Real-time physiological stress governed by ambient air temperature (Ta), vapor pressure / relative humidity, wind stagnation, and mean radiant solar load.
+                    </span>
+                  </div>
+                  <div style={{ background: "rgba(17, 24, 39, 0.6)", padding: "0.6rem 0.8rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.2)" }}>
+                    <strong style={{ color: "#38bdf8", display: "block", marginBottom: "0.15rem" }}>
+                      Urban Heat Intelligence = Environmental Explanation
+                    </strong>
+                    <span style={{ color: "#cbd5e1" }}>
+                      Geospatial analysis of <em>environmental characteristics and surface heat drivers</em> (canopy deficit, high built fraction, elevation, slope) that cause land surfaces to retain heat.
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              {globalDrivers ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-                  {globalDrivers.feature_rankings.map((fr, idx) => (
-                    <div key={fr.feature} style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.06)" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
-                        <div>
-                          <strong style={{ color: "#f3f4f6", fontSize: "0.95rem" }}>
-                            {idx + 1}. {fr.label}
+              {/* Explicit Non-Causality Disclaimer */}
+              <div style={{ background: "rgba(30, 41, 59, 0.5)", padding: "0.65rem 0.95rem", borderRadius: "6px", border: "1px dashed rgba(255, 255, 255, 0.15)", fontSize: "0.74rem", color: "#9ca3af", lineHeight: 1.4 }}>
+                ⚠️ <strong>Model Associations &bull; Non-Causal Framing:</strong> SHAP values explain feature contributions within the trained XGBoost model. They identify strong <em>statistical model associations</em> between environmental characteristics and satellite Land Surface Temperature (LST), but do not establish direct physical or medical causality.
+              </div>
+
+              {/* Global Feature Ranking List */}
+              <div style={{ marginTop: "1.25rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
+                  <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#f3f4f6" }}>
+                    Surface Heat Drivers &bull; Global Environmental Characteristics Ranking
+                  </span>
+                  <span style={{ fontSize: "0.72rem", color: "#9ca3af" }}>
+                    Metric: mean |SHAP| contribution to model LST prediction (°C)
+                  </span>
+                </div>
+
+                {globalDrivers ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                    {globalDrivers.feature_rankings.map((fr, idx) => (
+                      <div key={fr.feature} style={{ background: "rgba(15, 23, 42, 0.8)", padding: "0.85rem 1rem", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.06)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
+                          <div>
+                            <strong style={{ color: "#f8fafc", fontSize: "0.9rem" }}>
+                              {idx + 1}. {fr.label}
+                            </strong>
+                            <span style={{ fontSize: "0.72rem", color: "#94a3af", marginLeft: "0.5rem" }}>
+                              ({fr.feature})
+                            </span>
+                          </div>
+                          <strong style={{ color: "#38bdf8", fontSize: "0.95rem" }}>
+                            mean |SHAP| = {fr.mean_abs_shap.toFixed(2)} °C
                           </strong>
-                          <span style={{ fontSize: "0.75rem", color: "#9ca3af", marginLeft: "0.6rem" }}>
-                            ({fr.feature})
-                          </span>
                         </div>
-                        <strong style={{ color: "#38bdf8", fontSize: "1.05rem" }}>
-                          mean |SHAP| = {fr.mean_abs_shap.toFixed(2)} °C
-                        </strong>
-                      </div>
 
-                      {/* Visual Importance Bar */}
-                      <div style={{ width: "100%", height: "8px", background: "rgba(255,255,255,0.08)", borderRadius: "4px", overflow: "hidden", marginBottom: "0.4rem" }}>
-                        <div
-                          style={{
-                            height: "100%",
-                            width: `${Math.min(100, (fr.mean_abs_shap / (globalDrivers.feature_rankings[0].mean_abs_shap || 1)) * 100)}%`,
-                            background: "linear-gradient(90deg, #38bdf8 0%, #818cf8 100%)",
-                            borderRadius: "4px",
-                          }}
-                        />
-                      </div>
+                        {/* Visual Importance Bar */}
+                        <div style={{ width: "100%", height: "6px", background: "rgba(255,255,255,0.08)", borderRadius: "3px", overflow: "hidden", marginBottom: "0.35rem" }}>
+                          <div
+                            style={{
+                              height: "100%",
+                              width: `${Math.min(100, (fr.mean_abs_shap / (globalDrivers.feature_rankings[0].mean_abs_shap || 1)) * 100)}%`,
+                              background: "linear-gradient(90deg, #38bdf8 0%, #818cf8 100%)",
+                              borderRadius: "3px",
+                            }}
+                          />
+                        </div>
 
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "#9ca3af" }}>
-                        <span>Direction: <strong style={{ color: fr.correlation_with_shap > 0 ? "#f43f5e" : "#34d399" }}>{fr.general_direction}</strong></span>
-                        <span>Feature SHAP Correlation ($r$): <strong>{fr.correlation_with_shap}</strong></span>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.72rem", color: "#9ca3af" }}>
+                          <span>Association Direction: <strong style={{ color: fr.correlation_with_shap > 0 ? "#f43f5e" : "#34d399" }}>{fr.general_direction} LST</strong></span>
+                          <span>Model Association ($r$): <strong>{fr.correlation_with_shap}</strong></span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div style={{ color: "#9ca3af", fontSize: "0.875rem" }}>Loading SHAP feature importances...</div>
-              )}
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ color: "#9ca3af", fontSize: "0.85rem", padding: "1rem", textAlign: "center" }}>
+                    Loading SHAP environmental feature importances...
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Microclimate Driver Correlations Section */}
-            <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
-              <h2 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#d1d5db", marginBottom: "0.3rem" }}>
-                Mumbai Land Cell Bivariate Pearson Correlations
-              </h2>
-              <p style={{ fontSize: "0.85rem", color: "#9ca3af", marginBottom: "1.25rem" }}>
-                Spatial Pearson correlation coefficients ($r$) calculated across all 278 valid land grid cells (GAUL Mumbai boundary, JRC land mask).
+            {/* Environmental Characteristics & Bivariate Associations */}
+            <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "14px", border: "1px solid rgba(255,255,255,0.1)" }}>
+              <h3 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#ffffff", margin: "0 0 0.2rem 0" }}>
+                Environmental Characteristics &amp; Surface Heat Model Associations
+              </h3>
+              <p style={{ fontSize: "0.8rem", color: "#9ca3af", margin: "0 0 1rem 0" }}>
+                Spatial Pearson correlation coefficients ($r$) evaluated across all 278 valid Mumbai land cells for key environmental indices: NDVI, NDBI, NDWI, MNDWI, elevation, slope, and built fraction.
               </p>
 
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1.25rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
                 {/* LST vs NDVI */}
-                <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1.25rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <span style={{ fontSize: "0.8rem", color: "#9ca3af", display: "block" }}>LST vs NDVI (Vegetation Index)</span>
-                  <strong style={{ fontSize: "2rem", color: "#34d399", display: "block", margin: "0.4rem 0" }}>
+                <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1.1rem", borderRadius: "10px", border: "1px solid rgba(52, 211, 153, 0.2)" }}>
+                  <span style={{ fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700, display: "block" }}>
+                    Vegetation Canopy (NDVI)
+                  </span>
+                  <strong style={{ fontSize: "1.75rem", color: "#34d399", display: "block", margin: "0.25rem 0" }}>
                     r = -0.8905
                   </strong>
-                  <p style={{ fontSize: "0.75rem", color: "#d1d5db", margin: 0 }}>
-                    Strong negative spatial association across Mumbai land cells. Dense vegetation canopy is associated with lower surface temperatures.
+                  <p style={{ fontSize: "0.73rem", color: "#cbd5e1", margin: 0, lineHeight: 1.4 }}>
+                    Strong negative model association. Dense tree canopy and vegetation provide evaporative cooling and shading, suppressing surface heat absorption.
                   </p>
                 </div>
 
-                {/* LST vs NDBI */}
-                <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1.25rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <span style={{ fontSize: "0.8rem", color: "#9ca3af", display: "block" }}>LST vs NDBI (Built-Up Surface Index)</span>
-                  <strong style={{ fontSize: "2rem", color: "#f43f5e", display: "block", margin: "0.4rem 0" }}>
+                {/* LST vs NDBI & Built Fraction */}
+                <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1.1rem", borderRadius: "10px", border: "1px solid rgba(244, 63, 94, 0.2)" }}>
+                  <span style={{ fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700, display: "block" }}>
+                    Built-Up Fraction (NDBI)
+                  </span>
+                  <strong style={{ fontSize: "1.75rem", color: "#f43f5e", display: "block", margin: "0.25rem 0" }}>
                     r = +0.8185
                   </strong>
-                  <p style={{ fontSize: "0.75rem", color: "#d1d5db", margin: 0 }}>
-                    Strong positive spatial association. Built-up surfaces absorb solar radiation and are associated with higher surface temperatures.
+                  <p style={{ fontSize: "0.73rem", color: "#cbd5e1", margin: 0, lineHeight: 1.4 }}>
+                    Strong positive model association. Dense impervious asphalt and concrete surfaces absorb high solar insolation, driving daytime surface heat retention.
                   </p>
                 </div>
 
-                {/* LST vs NDWI */}
-                <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1.25rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.08)" }}>
-                  <span style={{ fontSize: "0.8rem", color: "#9ca3af", display: "block" }}>LST vs NDWI (Water Index on Land)</span>
-                  <strong style={{ fontSize: "2rem", color: "#60a5fa", display: "block", margin: "0.4rem 0" }}>
-                    r = +0.8556
+                {/* LST vs NDWI & Moisture */}
+                <div style={{ background: "rgba(15, 23, 42, 0.8)", padding: "1.1rem", borderRadius: "10px", border: "1px solid rgba(56, 189, 248, 0.2)" }}>
+                  <span style={{ fontSize: "0.75rem", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700, display: "block" }}>
+                    Surface Moisture &amp; Water (NDWI / MNDWI)
+                  </span>
+                  <strong style={{ fontSize: "1.75rem", color: "#38bdf8", display: "block", margin: "0.25rem 0" }}>
+                    r = +0.8556 (Land Proxies)
                   </strong>
-                  <p style={{ fontSize: "0.75rem", color: "#d1d5db", margin: 0 }}>
-                    Strong positive spatial association on land cells due to high negative correlation ($r = -0.9876$) between NDWI and green vegetation.
+                  <p style={{ fontSize: "0.73rem", color: "#cbd5e1", margin: 0, lineHeight: 1.4 }}>
+                    Strong spatial association on land cells due to inverse correlation with dry built fabric. Topographic drainage (elevation &amp; slope) modulates maritime ventilation.
                   </p>
                 </div>
               </div>
 
-              <div style={{ fontSize: "0.72rem", color: "#6b7280", marginTop: "1.25rem", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "0.75rem", fontStyle: "italic" }}>
-                * All correlation metrics represent spatial associations across land cells in Mumbai. Model attribution does not establish causation.
+              <div style={{ fontSize: "0.7rem", color: "#64748b", marginTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.6rem", fontStyle: "italic" }}>
+                * Environmental Characteristics Evaluated: NDVI, NDBI, NDWI, MNDWI, SRTM Elevation, Slope, and Built Fraction. Associations indicate spatial statistical relationships in Mumbai's urban layout, not causal mechanisms.
               </div>
             </div>
           </div>

@@ -662,7 +662,7 @@ export default function OverviewDashboardView({
                     cursor: "pointer",
                   }}
                 >
-                  📊 Inspect ML Model Drivers (SHAP) →
+                  🔍 Inspect Surface Heat Drivers (Urban Heat Intelligence) →
                 </button>
               </div>
             </div>
