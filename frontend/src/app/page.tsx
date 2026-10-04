@@ -640,7 +640,10 @@ export default function Dashboard() {
 
         {/* 4. Forecast & Alerts View */}
         {activeTab === "forecast" && (
-          <ForecastAlertsView />
+          <ForecastAlertsView
+            onNavigateToRiskMap={() => setActiveTab("risk_map")}
+            onNavigateToMitigation={() => setActiveTab("mitigation")}
+          />
         )}
 
         {/* 5. Vulnerability & Health Advisory View */}
