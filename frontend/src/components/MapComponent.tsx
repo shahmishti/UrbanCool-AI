@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, CircleMarker, Popup, Polygon, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, CircleMarker, Popup, Polygon, useMap, LayerGroup } from "react-leaflet";
 import L from "leaflet";
 
 interface Hotspot {
@@ -35,9 +35,20 @@ interface MapProps {
   onLayerChange?: (layer: "LST" | "NDVI" | "NDBI" | "NDWI") => void;
 }
 
-// Controller component to smoothly fly map to selected hotspot
+// Controller component to smoothly fly map to selected hotspot and ensure size invalidation
 function MapController({ selectedHotspot }: { selectedHotspot: Hotspot | null }) {
   const map = useMap();
+
+  useEffect(() => {
+    // Force Leaflet to recalculate container bounds on mount and shortly after
+    map.invalidateSize();
+    const t1 = setTimeout(() => map.invalidateSize(), 150);
+    const t2 = setTimeout(() => map.invalidateSize(), 500);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [map]);
 
   useEffect(() => {
     if (selectedHotspot) {
@@ -56,6 +67,7 @@ export default function MapComponent({
   hotspots,
   selectedHotspot,
   onSelectHotspot,
+  onLayerChange,
 }: MapProps) {
   const currentTileUrl = tileUrls[activeLayer];
   const mumbaiCenter: [number, number] = [19.076, 72.8777];
@@ -68,20 +80,58 @@ export default function MapComponent({
   };
 
   return (
-    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <div style={{ position: "relative", width: "100%", height: "560px", minHeight: "560px" }}>
+      {/* Layer Switcher Controls */}
+      <div
+        style={{
+          position: "absolute",
+          top: "14px",
+          right: "14px",
+          zIndex: 1000,
+          display: "flex",
+          gap: "6px",
+          background: "rgba(17, 24, 39, 0.9)",
+          padding: "6px 8px",
+          borderRadius: "8px",
+          border: "1px solid rgba(255, 255, 255, 0.15)",
+          backdropFilter: "blur(8px)",
+          boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+        }}
+      >
+        {(["LST", "NDVI", "NDBI", "NDWI"] as const).map((layer) => (
+          <button
+            key={layer}
+            onClick={() => onLayerChange && onLayerChange(layer)}
+            style={{
+              padding: "4px 10px",
+              borderRadius: "5px",
+              fontSize: "0.75rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              transition: "all 0.2s ease",
+              border: activeLayer === layer ? "1px solid #38bdf8" : "1px solid transparent",
+              backgroundColor: activeLayer === layer ? "rgba(56, 189, 248, 0.25)" : "transparent",
+              color: activeLayer === layer ? "#ffffff" : "#9ca3af",
+            }}
+          >
+            {layer}
+          </button>
+        ))}
+      </div>
+
       <MapContainer
         center={mumbaiCenter}
         zoom={11}
         scrollWheelZoom={true}
-        style={{ width: "100%", height: "100%", borderRadius: "12px" }}
+        style={{ width: "100%", height: "100%", minHeight: "560px", borderRadius: "12px" }}
       >
         <MapController selectedHotspot={selectedHotspot} />
 
-        {/* Base dark map tile layer (CartoDB Dark Matter) */}
+        {/* Base dark map tile layer (Esri Dark Gray Canvas - free, dark theme, no API key watermark) */}
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-          maxZoom={19}
+          attribution='&copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, DeLorme, NAVTEQ'
+          url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+          maxZoom={16}
         />
 
         {/* Active Earth Engine Tile Layer */}
@@ -91,6 +141,7 @@ export default function MapComponent({
             url={currentTileUrl}
             opacity={0.7}
             maxZoom={18}
+            attribution="Google Earth Engine"
           />
         )}
 
@@ -108,7 +159,7 @@ export default function MapComponent({
           }
 
           return (
-            <div key={hs.id}>
+            <LayerGroup key={hs.id}>
               {polygonCoords && (
                 <Polygon
                   positions={polygonCoords}
@@ -198,7 +249,7 @@ export default function MapComponent({
                   </div>
                 </Popup>
               </CircleMarker>
-            </div>
+            </LayerGroup>
           );
         })}
       </MapContainer>

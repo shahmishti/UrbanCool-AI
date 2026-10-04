@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Map from "@/components/Map";
+import EarlyWarningStoryView from "@/components/sih/EarlyWarningStoryView";
+import WardRiskMatrixView from "@/components/sih/WardRiskMatrixView";
+import ForecastAlertsView from "@/components/sih/ForecastAlertsView";
+import VulnerabilityAdvisoryView from "@/components/sih/VulnerabilityAdvisoryView";
+import LiveConditionsView from "@/components/sih/LiveConditionsView";
+import ThermalStressView from "@/components/sih/ThermalStressView";
+import EarlyWarningAlertsView from "@/components/sih/EarlyWarningAlertsView";
+import OverviewDashboardView from "@/components/sih/OverviewDashboardView";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -172,8 +180,20 @@ interface InterventionsApiResponse {
   disclaimer: string;
 }
 
+export type SihNavTab =
+  | "live_conditions"
+  | "thermal_stress"
+  | "risk_map"
+  | "forecast"
+  | "vulnerability"
+  | "alerts"
+  | "urban_intelligence"
+  | "mitigation";
+
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState<"dashboard" | "explorer" | "drivers" | "scenario" | "intervention">("dashboard");
+  const [activeTab, setActiveTab] = useState<SihNavTab>("live_conditions");
+  const [urbanSubTab, setUrbanSubTab] = useState<"satellite_map" | "drivers">("satellite_map");
+  const [mitigationSubTab, setMitigationSubTab] = useState<"scenario" | "prioritization">("scenario");
   const [activeLayer, setActiveLayer] = useState<"LST" | "NDVI" | "NDBI" | "NDWI">("LST");
 
   const [lstData, setLstData] = useState<LstData | null>(null);
@@ -309,7 +329,22 @@ export default function Dashboard() {
         setSelectedHotspot(found);
       }
     }
-    setActiveTab("scenario");
+    setActiveTab("mitigation");
+    setMitigationSubTab("scenario");
+  };
+
+  // Helper to navigate directly between SIH story stages and UrbanCool modules
+  const handleStoryNavigate = (
+    tab: SihNavTab,
+    subTab?: "satellite_map" | "drivers" | "scenario" | "prioritization"
+  ) => {
+    setActiveTab(tab);
+    if (subTab === "satellite_map" || subTab === "drivers") {
+      setUrbanSubTab(subTab);
+    }
+    if (subTab === "scenario" || subTab === "prioritization") {
+      setMitigationSubTab(subTab);
+    }
   };
 
   // Construct tile URLs dictionary for map layer switcher
@@ -323,10 +358,11 @@ export default function Dashboard() {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#0b0f19" }}>
       {/* 1. Header */}
+      {/* 1. Header with SIH 2026 Climate Twin Identity */}
       <header
         style={{
           padding: "1rem 2rem",
-          background: "rgba(17, 24, 39, 0.9)",
+          background: "rgba(17, 24, 39, 0.95)",
           borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
           backdropFilter: "blur(12px)",
           display: "flex",
@@ -337,121 +373,212 @@ export default function Dashboard() {
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
             <h1
               style={{
                 fontSize: "1.75rem",
-                fontWeight: 800,
-                background: "linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%)",
+                fontWeight: 900,
+                background: "linear-gradient(135deg, #f43f5e 0%, #fb923c 40%, #38bdf8 100%)",
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
                 letterSpacing: "-0.02em",
                 margin: 0,
               }}
             >
-              UrbanCool AI
+              Climate Twin
             </h1>
             <span
               style={{
-                fontSize: "0.7rem",
-                padding: "0.25rem 0.65rem",
+                fontSize: "0.68rem",
+                padding: "0.2rem 0.6rem",
                 borderRadius: "9999px",
-                backgroundColor: "rgba(56, 189, 248, 0.15)",
+                backgroundColor: "rgba(244, 63, 94, 0.15)",
+                color: "#fb7185",
+                border: "1px solid rgba(244, 63, 94, 0.35)",
+                fontWeight: 700,
+                textTransform: "uppercase",
+                letterSpacing: "0.04em",
+              }}
+            >
+              SIH 2026 • SIH26083
+            </span>
+            <span
+              style={{
+                fontSize: "0.68rem",
+                padding: "0.2rem 0.6rem",
+                borderRadius: "9999px",
+                backgroundColor: "rgba(56, 189, 248, 0.12)",
                 color: "#38bdf8",
-                border: "1px solid rgba(56, 189, 248, 0.3)",
+                border: "1px solid rgba(56, 189, 248, 0.25)",
                 fontWeight: 600,
               }}
             >
-              2023–2024 Satellite Composite Analysis
+              Powered by UrbanCool Geospatial Engine
             </span>
           </div>
-          <p style={{ color: "#9ca3af", fontSize: "0.875rem", margin: "0.25rem 0 0 0" }}>
-            Urban Heat Intelligence & Cooling Decision Support • <strong>GAUL Mumbai Land Area (278 Grid Cells)</strong>
+          <p style={{ color: "#94a3b8", fontSize: "0.82rem", margin: "0.3rem 0 0 0" }}>
+            Extreme Heatwave Early Warning &amp; Human Thermal Stress Decision Twin • <strong>Mumbai Metropolitan Region (MMR)</strong>
           </p>
-        </div>
-
-        {/* Navigation Tabs */}
-        <nav style={{ display: "flex", gap: "0.4rem", background: "rgba(15, 23, 42, 0.6)", padding: "0.35rem", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.05)" }}>
+        </div>        {/* SIH26083 Compact Primary Navigation (8 Sections) */}
+        <nav
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.2rem",
+            background: "rgba(15, 23, 42, 0.75)",
+            padding: "0.25rem 0.35rem",
+            borderRadius: "10px",
+            border: "1px solid rgba(255, 255, 255, 0.08)",
+            flexWrap: "wrap",
+            maxWidth: "100%",
+          }}
+        >
+          {/* SIH Extreme Heatwave Early Warning Pipeline (Tabs 1-6) */}
           {[
-            { id: "dashboard", label: "Overview & Heat Map" },
-            { id: "explorer", label: "Hotspot Inspector" },
-            { id: "drivers", label: "Model Drivers (SHAP)" },
-            { id: "scenario", label: "Cooling Scenario Lab" },
-            { id: "intervention", label: "Intervention Planner" },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              style={{
-                padding: "0.5rem 0.9rem",
-                borderRadius: "7px",
-                fontSize: "0.83rem",
-                fontWeight: activeTab === tab.id ? 700 : 500,
-                color: activeTab === tab.id ? "#ffffff" : "#9ca3af",
-                backgroundColor: activeTab === tab.id ? "rgba(56, 189, 248, 0.2)" : "transparent",
-                border: activeTab === tab.id ? "1px solid rgba(56, 189, 248, 0.4)" : "1px solid transparent",
-                cursor: "pointer",
-                transition: "all 0.2s ease",
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
+            { id: "live_conditions", num: "1", label: "Live Conditions", icon: "🌡️" },
+            { id: "thermal_stress", num: "2", label: "Thermal Stress", icon: "🧬" },
+            { id: "risk_map", num: "3", label: "Risk Map", icon: "🗺️" },
+            { id: "forecast", num: "4", label: "Forecast", icon: "📈" },
+            { id: "vulnerability", num: "5", label: "Vulnerability", icon: "🛡️" },
+            { id: "alerts", num: "6", label: "Alerts", icon: "🚨" },
+          ].map((tab) => {
+            const isSel = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
+                  padding: "0.38rem 0.6rem",
+                  borderRadius: "6px",
+                  fontSize: "0.76rem",
+                  fontWeight: isSel ? 700 : 500,
+                  color: isSel ? "#ffffff" : "#94a3af",
+                  backgroundColor: isSel ? "rgba(244, 63, 94, 0.22)" : "transparent",
+                  border: isSel ? "1px solid rgba(244, 63, 94, 0.45)" : "1px solid transparent",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span style={{ fontSize: "0.68rem", opacity: 0.75 }}>{tab.num}.</span>
+                <span style={{ fontSize: "0.8rem" }}>{tab.icon}</span>
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+
+          {/* Separator between Early Warning & Spatial Engine */}
+          <div
+            style={{
+              width: "1px",
+              height: "20px",
+              backgroundColor: "rgba(255, 255, 255, 0.15)",
+              margin: "0 0.2rem",
+            }}
+          />
+
+          {/* Supporting UrbanCool Spatial & Mitigation Twin (Tabs 7-8) */}
+          {[
+            { id: "urban_intelligence", num: "7", label: "Urban Heat Intelligence", icon: "🛰️" },
+            { id: "mitigation", num: "8", label: "Mitigation", icon: "🌱" },
+          ].map((tab) => {
+            const isSel = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.3rem",
+                  padding: "0.38rem 0.6rem",
+                  borderRadius: "6px",
+                  fontSize: "0.76rem",
+                  fontWeight: isSel ? 700 : 500,
+                  color: isSel ? "#38bdf8" : "#94a3af",
+                  backgroundColor: isSel ? "rgba(56, 189, 248, 0.2)" : "transparent",
+                  border: isSel ? "1px solid rgba(56, 189, 248, 0.45)" : "1px solid transparent",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span style={{ fontSize: "0.68rem", opacity: 0.75 }}>{tab.num}.</span>
+                <span style={{ fontSize: "0.8rem" }}>{tab.icon}</span>
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </nav>
       </header>
 
-      {/* Workflow Guidance Banner */}
+      {/* SIH26083 Core Product Story Workflow Guidance Banner */}
       <div
         style={{
-          background: "rgba(15, 23, 42, 0.8)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
-          padding: "0.6rem 2rem",
+          background: "rgba(15, 23, 42, 0.85)",
+          borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+          padding: "0.5rem 2rem",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
           gap: "0.5rem",
-          fontSize: "0.78rem",
+          fontSize: "0.76rem",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#9ca3af" }}>
-          <span style={{ fontWeight: 700, color: "#38bdf8" }}>Decision Workflow:</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.3rem", color: "#9ca3af", flexWrap: "wrap" }}>
+          <span style={{ fontWeight: 800, color: "#f43f5e", textTransform: "uppercase", letterSpacing: "0.04em", fontSize: "0.7rem", marginRight: "0.15rem" }}>
+            Pipeline Sequence:
+          </span>
           {[
-            { step: 1, id: "dashboard", name: "Explore Heat" },
-            { step: 2, id: "explorer", name: "Select Hotspot" },
-            { step: 3, id: "drivers", name: "Model Drivers" },
-            { step: 4, id: "scenario", name: "Explore Scenario" },
-            { step: 5, id: "intervention", name: "View Priority" },
-          ].map((s, idx, arr) => (
-            <span key={s.id} style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-              <button
-                onClick={() => setActiveTab(s.id as any)}
-                style={{
-                  background: activeTab === s.id ? "rgba(56, 189, 248, 0.2)" : "transparent",
-                  border: activeTab === s.id ? "1px solid rgba(56, 189, 248, 0.4)" : "1px solid transparent",
-                  color: activeTab === s.id ? "#ffffff" : "#9ca3af",
-                  fontWeight: activeTab === s.id ? 700 : 500,
-                  fontSize: "0.76rem",
-                  padding: "0.15rem 0.5rem",
-                  borderRadius: "4px",
-                  cursor: "pointer",
-                }}
-              >
-                {s.step}. {s.name}
-              </button>
-              {idx < arr.length - 1 && <span style={{ color: "#4b5563" }}>→</span>}
-            </span>
-          ))}
+            { step: 1, name: "Live Conditions", tab: "live_conditions" },
+            { step: 2, name: "Thermal Stress", tab: "thermal_stress" },
+            { step: 3, name: "Risk Map", tab: "risk_map" },
+            { step: 4, name: "Forecast", tab: "forecast" },
+            { step: 5, name: "Vulnerability", tab: "vulnerability" },
+            { step: 6, name: "Alerts", tab: "alerts" },
+            { step: 7, name: "Urban Heat Intelligence", tab: "urban_intelligence" },
+            { step: 8, name: "Mitigation", tab: "mitigation" },
+          ].map((s, idx, arr) => {
+            const isActive = activeTab === s.tab;
+            return (
+              <span key={s.step} style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
+                <button
+                  onClick={() => handleStoryNavigate(s.tab as any)}
+                  style={{
+                    background: isActive ? "rgba(56, 189, 248, 0.2)" : "transparent",
+                    border: isActive ? "1px solid rgba(56, 189, 248, 0.4)" : "1px solid transparent",
+                    color: isActive ? "#ffffff" : "#94a3af",
+                    fontWeight: isActive ? 700 : 500,
+                    fontSize: "0.72rem",
+                    padding: "0.15rem 0.4rem",
+                    borderRadius: "4px",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  {s.step}. {s.name}
+                </button>
+                {idx < arr.length - 1 && <span style={{ color: "#475569", fontSize: "0.68rem" }}>→</span>}
+              </span>
+            );
+          })}
         </div>
 
         {selectedHotspot && (
           <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: "rgba(56, 189, 248, 0.1)", padding: "0.2rem 0.6rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.25)" }}>
-            <span style={{ color: "#9ca3af" }}>Active Cell:</span>
+            <span style={{ color: "#9ca3af" }}>Selected Cell:</span>
             <strong style={{ color: "#ffffff" }}>{selectedHotspot.id}</strong>
             <span style={{ color: "#f43f5e", fontWeight: 700 }}>{selectedHotspot.mean_lst_c}°C LST</span>
             <span style={{ color: "#6b7280" }}>|</span>
             <button
-              onClick={() => setActiveTab("scenario")}
+              onClick={() => {
+                setActiveTab("mitigation");
+                setMitigationSubTab("scenario");
+              }}
               style={{ background: "transparent", border: "none", color: "#38bdf8", fontWeight: 700, cursor: "pointer", padding: 0, fontSize: "0.76rem" }}
             >
               Simulate in Scenario Lab →
@@ -468,13 +595,127 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* View 1: Main Overview Dashboard */}
-        {(activeTab === "dashboard" || activeTab === "explorer") && (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 420px", gap: "1.5rem", alignItems: "start" }}>
+        {/* 1. Overview Dashboard (Current Conditions, Thermal Stress, Heat Risk, Map & Secondary LST) */}
+        {activeTab === "live_conditions" && (
+          <OverviewDashboardView
+            lstData={lstData}
+            hotspotData={hotspotData}
+            tileUrls={tileUrls}
+            activeLayer={activeLayer}
+            setActiveLayer={setActiveLayer}
+            selectedHotspot={selectedHotspot}
+            setSelectedHotspot={setSelectedHotspot}
+            loading={loading}
+            onNavigate={handleStoryNavigate}
+          />
+        )}
+
+        {/* 2. Thermal Stress Indices View */}
+        {activeTab === "thermal_stress" && (
+          <ThermalStressView
+            onNavigateToRiskMap={() => setActiveTab("risk_map")}
+          />
+        )}
+
+        {/* 3. Ward Risk Matrix View */}
+        {activeTab === "risk_map" && (
+          <WardRiskMatrixView
+            onNavigateToMitigation={() => setActiveTab("mitigation")}
+          />
+        )}
+
+        {/* 4. Forecast & Alerts View */}
+        {activeTab === "forecast" && (
+          <ForecastAlertsView />
+        )}
+
+        {/* 5. Vulnerability & Health Advisory View */}
+        {activeTab === "vulnerability" && (
+          <VulnerabilityAdvisoryView />
+        )}
+
+        {/* 6. Early Warning Alerts & HAP Console */}
+        {activeTab === "alerts" && (
+          <EarlyWarningAlertsView
+            onNavigateToIntelligence={() => setActiveTab("urban_intelligence")}
+            onNavigateToMitigation={() => setActiveTab("mitigation")}
+          />
+        )}
+
+        {/* 7. Supporting Module: Urban Heat Intelligence (Satellite LST & SHAP) */}
+        {activeTab === "urban_intelligence" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            {/* Supporting UrbanCool Sub-Navigation Bar */}
+            <div
+              style={{
+                background: "rgba(17, 24, 39, 0.85)",
+                padding: "0.85rem 1.25rem",
+                borderRadius: "10px",
+                border: "1px solid rgba(56, 189, 248, 0.25)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+              }}
+            >
+              <div>
+                <span style={{ fontSize: "0.7rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  Spatial Twin Engine • Powered by UrbanCool
+                </span>
+                <div style={{ fontSize: "0.95rem", fontWeight: 800, color: "#f8fafc" }}>
+                  Urban Heat Geospatial Intelligence &amp; SHAP Explainability
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: "0.35rem", background: "rgba(15, 23, 42, 0.7)", padding: "0.3rem", borderRadius: "8px", flexWrap: "wrap" }}>
+                {[
+                  { id: "satellite_map", label: "🛰️ Satellite LST & Hotspots Map" },
+                  { id: "drivers", label: "📊 Model Drivers (SHAP)" },
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setUrbanSubTab(st.id as any)}
+                    style={{
+                      padding: "0.4rem 0.75rem",
+                      borderRadius: "6px",
+                      fontSize: "0.76rem",
+                      fontWeight: urbanSubTab === st.id ? 700 : 500,
+                      color: urbanSubTab === st.id ? "#ffffff" : "#94a3b8",
+                      backgroundColor: urbanSubTab === st.id ? "rgba(56, 189, 248, 0.25)" : "transparent",
+                      border: urbanSubTab === st.id ? "1px solid rgba(56, 189, 248, 0.35)" : "1px solid transparent",
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Sub-view 1: Satellite Heat Map & Hotspots Inspector */}
+            {urbanSubTab === "satellite_map" && (
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 420px", gap: "1.5rem", alignItems: "start" }}>
             
             {/* Left Column: Interactive Map & KPI Cards */}
             <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              
+              {/* Scientific Distinction: Air Temp != LST */}
+              <div
+                style={{
+                  background: "rgba(30, 41, 59, 0.6)",
+                  borderLeft: "3px solid #38bdf8",
+                  borderRadius: "6px",
+                  padding: "0.6rem 0.9rem",
+                  fontSize: "0.74rem",
+                  color: "#cbd5e1",
+                  lineHeight: 1.45,
+                }}
+              >
+                <strong style={{ color: "#38bdf8" }}>ℹ️ Scientific Note: Air Temperature (Ta) &ne; Land Surface Temperature (LST).</strong>{" "}
+                Satellite LST represents urban radiometric skin heat from Landsat 8/9 composite, serving as a supporting proxy for spatial thermal retention rather than direct ambient human thermal stress.
+              </div>
+
               {/* KPI Cards Row */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1rem" }}>
                 <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.25rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)" }}>
@@ -512,28 +753,56 @@ export default function Dashboard() {
 
               {/* Interactive Geospatial Map */}
               <div style={{ background: "rgba(17, 24, 39, 0.7)", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)", padding: "1rem", position: "relative" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-                  <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "#e5e7eb" }}>
-                    Mumbai Land Surface Temperature & Hotspots Map
-                  </span>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", flexWrap: "wrap", gap: "0.5rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                    <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#e5e7eb" }}>
+                      Mumbai Human Heat Risk Map
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "0.68rem",
+                        fontWeight: 700,
+                        color: "#fbbf24",
+                        backgroundColor: "rgba(251, 191, 36, 0.15)",
+                        padding: "0.15rem 0.5rem",
+                        borderRadius: "4px",
+                        border: "1px solid rgba(251, 191, 36, 0.3)",
+                      }}
+                    >
+                      Persistent Surface Heat — Satellite LST
+                    </span>
+                  </div>
                   <span style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
                     Click any marker to inspect cell SHAP model driver explanations
                   </span>
                 </div>
 
                 {loading ? (
-                  <div style={{ height: "500px", display: "flex", alignItems: "center", justifyContent: "center", color: "#38bdf8" }}>
-                    Loading Earth Engine Map Tiles...
+                  <div style={{ height: "560px", minHeight: "560px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "#38bdf8", gap: "12px" }}>
+                    <div
+                      style={{
+                        width: "36px",
+                        height: "36px",
+                        border: "3px solid rgba(56, 189, 248, 0.2)",
+                        borderTop: "3px solid #38bdf8",
+                        borderRadius: "50%",
+                        animation: "spin 1s linear infinite",
+                      }}
+                    />
+                    <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+                    <span style={{ fontSize: "0.9rem", color: "#9ca3af" }}>Loading Earth Engine Map Tiles & Hotspot Grid...</span>
                   </div>
                 ) : (
-                  <Map
-                    tileUrls={tileUrls}
-                    activeLayer={activeLayer}
-                    hotspots={hotspotData?.hotspots || []}
-                    selectedHotspot={selectedHotspot}
-                    onSelectHotspot={(hs) => setSelectedHotspot(hs)}
-                    onLayerChange={(layer) => setActiveLayer(layer)}
-                  />
+                  <div style={{ height: "560px", minHeight: "560px", width: "100%", position: "relative" }}>
+                    <Map
+                      tileUrls={tileUrls}
+                      activeLayer={activeLayer}
+                      hotspots={hotspotData?.hotspots || []}
+                      selectedHotspot={selectedHotspot}
+                      onSelectHotspot={(hs) => setSelectedHotspot(hs)}
+                      onLayerChange={(layer) => setActiveLayer(layer)}
+                    />
+                  </div>
                 )}
               </div>
             </div>
@@ -606,7 +875,7 @@ export default function Dashboard() {
 
                   {/* Quick Link to Scenario Simulator */}
                   <button
-                    onClick={() => setActiveTab("scenario")}
+                    onClick={() => handleStoryNavigate("urban_intelligence", "scenario")}
                     style={{
                       padding: "0.6rem",
                       borderRadius: "8px",
@@ -753,40 +1022,90 @@ export default function Dashboard() {
                   maxHeight: "340px",
                 }}
               >
-                <div style={{ fontSize: "0.875rem", fontWeight: 700, color: "#d1d5db", marginBottom: "0.75rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span>Hottest Locations ({hotspotData?.hotspots?.length || 0})</span>
-                  <span style={{ fontSize: "0.7rem", color: "#6b7280" }}>Sorted by LST</span>
+                <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#f8fafc", marginBottom: "0.6rem", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div>
+                    <strong style={{ display: "block" }}>Heat Risk Areas</strong>
+                    <span style={{ fontSize: "0.66rem", color: "#9ca3af", fontWeight: 400 }}>
+                      Future: Highest Thermal Stress Areas &bull; {hotspotData?.hotspots?.length || 0} Monitored Zones
+                    </span>
+                  </div>
+                  <span style={{ fontSize: "0.64rem", padding: "0.15rem 0.4rem", borderRadius: "4px", backgroundColor: "rgba(56, 189, 248, 0.12)", color: "#38bdf8", border: "1px solid rgba(56, 189, 248, 0.25)" }}>
+                    Ward View
+                  </span>
                 </div>
 
-                <div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.5rem", paddingRight: "4px" }}>
+                <div style={{ overflowY: "auto", display: "flex", flexDirection: "column", gap: "0.45rem", paddingRight: "4px" }}>
                   {hotspotData?.hotspots?.map((hs) => {
                     const isSelected = selectedHotspot?.id === hs.id;
+                    const wardMap: Record<string, string> = {
+                      "cell-103": "Govandi / Deonar (Ward M/East)",
+                      "cell-116": "Kurla Industrial Corridor (Ward L)",
+                      "cell-122": "Dharavi Dense Cluster (Ward G/North)",
+                      "cell-145": "Andheri East MIDC (Ward K/East)",
+                      "cell-178": "Chembur Basin (Ward M/West)",
+                      "cell-192": "Bhandup West (Ward S)",
+                      "cell-205": "Mankhurd Transit Hub (Ward M/East)",
+                      "cell-210": "Kalina Industrial Pocket (Ward H/East)",
+                      "cell-234": "Mulund Industrial Zone (Ward T)",
+                      "cell-088": "Bandra-Kurla Complex (Ward H/East)",
+                      "cell-095": "Sion / Chunabhatti (Ward F/North)",
+                      "cell-112": "Ghatkopar West Ridge (Ward N)",
+                      "cell-133": "Malad West Commercial (Ward P/North)",
+                      "cell-160": "Kandivali East Industrial (Ward R/South)",
+                      "cell-170": "Borivali East Foothills (Ward R/Central)",
+                    };
+                    const areaWardLabel = wardMap[hs.id] || "Mumbai Grid Area (Ward mapping pending)";
+                    const surfaceHeatLabel = hs.heat_severity_score >= 85 ? "High Surface Anomaly" : "Elevated Surface Heat";
+                    const badgeColor = hs.heat_severity_score >= 85 ? "#fca5a5" : "#fdba74";
+                    const badgeBg = hs.heat_severity_score >= 85 ? "rgba(239, 68, 68, 0.15)" : "rgba(251, 146, 60, 0.15)";
+
                     return (
                       <div
                         key={hs.id}
                         onClick={() => setSelectedHotspot(hs)}
                         style={{
-                          padding: "0.6rem 0.8rem",
+                          padding: "0.6rem 0.75rem",
                           borderRadius: "8px",
-                          background: isSelected ? "rgba(56, 189, 248, 0.15)" : "rgba(15, 23, 42, 0.5)",
+                          background: isSelected ? "rgba(56, 189, 248, 0.15)" : "rgba(15, 23, 42, 0.6)",
                           border: isSelected ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.05)",
                           cursor: "pointer",
                           display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
+                          flexDirection: "column",
+                          gap: "0.35rem",
                           transition: "all 0.15s ease",
                         }}
                       >
-                        <div>
-                          <strong style={{ fontSize: "0.85rem", color: isSelected ? "#38bdf8" : "#f3f4f6", display: "block" }}>
-                            {hs.id}
-                          </strong>
-                          <span style={{ fontSize: "0.7rem", color: "#9ca3af" }}>
-                            Score: {hs.heat_severity_score} ({hs.severity_category})
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.4rem" }}>
+                          <div>
+                            <strong style={{ fontSize: "0.8rem", color: isSelected ? "#38bdf8" : "#f1f5f9", display: "block" }}>
+                              {areaWardLabel}
+                            </strong>
+                            <span style={{ fontSize: "0.65rem", color: "#64748b" }}>
+                              Cell ID: {hs.id}
+                            </span>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: "0.62rem",
+                              fontWeight: 700,
+                              color: badgeColor,
+                              backgroundColor: badgeBg,
+                              padding: "0.15rem 0.4rem",
+                              borderRadius: "4px",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {surfaceHeatLabel}
                           </span>
                         </div>
-                        <div style={{ textAlign: "right" }}>
-                          <strong style={{ fontSize: "0.95rem", color: "#f43f5e" }}>{hs.mean_lst_c} °C</strong>
+
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "0.7rem", borderTop: "1px solid rgba(255, 255, 255, 0.04)", paddingTop: "0.3rem" }}>
+                          <span style={{ color: "#9ca3af" }}>
+                            Thermal Stress: <span style={{ color: "#cbd5e1", fontStyle: "italic" }}>— (Pending Engine)</span>
+                          </span>
+                          <span style={{ color: "#9ca3af" }}>
+                            Surface Heat (LST): <strong style={{ color: "#f43f5e" }}>{hs.mean_lst_c} °C</strong>
+                          </span>
                         </div>
                       </div>
                     );
@@ -798,7 +1117,7 @@ export default function Dashboard() {
         )}
 
         {/* View 2: Model Drivers (SHAP) View */}
-        {activeTab === "drivers" && (
+        {urbanSubTab === "drivers" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
             
             {/* Global SHAP Feature Importance Section */}
@@ -916,10 +1235,64 @@ export default function Dashboard() {
             </div>
           </div>
         )}
+          </div>
+        )}
 
-        {/* View 3: Cooling Scenario Lab MVP */}
-        {activeTab === "scenario" && (
-          <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", gap: "1.5rem", alignItems: "start" }}>
+        {/* 8. Supporting Module: Physical Mitigation Twin (Scenario Lab & Intervention Planner) */}
+        {activeTab === "mitigation" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            {/* Mitigation Sub-Navigation Header */}
+            <div
+              style={{
+                background: "rgba(17, 24, 39, 0.85)",
+                padding: "0.85rem 1.25rem",
+                borderRadius: "10px",
+                border: "1px solid rgba(52, 211, 153, 0.25)",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "0.75rem",
+              }}
+            >
+              <div>
+                <span style={{ fontSize: "0.7rem", color: "#34d399", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  Physical Intervention Engine • Powered by UrbanCool
+                </span>
+                <div style={{ fontSize: "0.95rem", fontWeight: 800, color: "#f8fafc" }}>
+                  Urban Cooling Scenario Simulator &amp; Priority Planner
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: "0.35rem", background: "rgba(15, 23, 42, 0.7)", padding: "0.3rem", borderRadius: "8px", flexWrap: "wrap" }}>
+                {[
+                  { id: "scenario", label: "🧪 Cooling Scenario Lab" },
+                  { id: "prioritization", label: "📋 Mitigation Priority Planner" },
+                ].map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setMitigationSubTab(st.id as any)}
+                    style={{
+                      padding: "0.4rem 0.75rem",
+                      borderRadius: "6px",
+                      fontSize: "0.76rem",
+                      fontWeight: mitigationSubTab === st.id ? 700 : 500,
+                      color: mitigationSubTab === st.id ? "#ffffff" : "#94a3b8",
+                      backgroundColor: mitigationSubTab === st.id ? "rgba(52, 211, 153, 0.25)" : "transparent",
+                      border: mitigationSubTab === st.id ? "1px solid rgba(52, 211, 153, 0.35)" : "1px solid transparent",
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Sub-view 1: Cooling Scenario Lab MVP */}
+            {mitigationSubTab === "scenario" && (
+              <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", gap: "1.5rem", alignItems: "start" }}>
             
             {/* Left Column: Scenario Controls */}
             <div style={{ background: "rgba(17, 24, 39, 0.7)", padding: "1.5rem", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.1)", display: "flex", flexDirection: "column", gap: "1.25rem" }}>
@@ -1158,8 +1531,8 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* View 4: Intervention Prioritization View */}
-        {activeTab === "intervention" && (
+        {/* Sub-view 2: Intervention Prioritization View */}
+        {mitigationSubTab === "prioritization" && (
           <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
             
             {/* Header Card */}
@@ -1330,11 +1703,13 @@ export default function Dashboard() {
             )}
           </div>
         )}
+          </div>
+        )}
       </main>
 
       {/* Footer */}
-      <footer style={{ padding: "1rem 2rem", borderTop: "1px solid rgba(255,255,255,0.05)", textAlign: "center", color: "#6b7280", fontSize: "0.75rem" }}>
-        UrbanCool AI — Scientifically Defensible Urban Heat Intelligence • Phase 5 Intervention Prioritization MVP • Powered by Google Earth Engine & XGBoost
+      <footer style={{ padding: "1.25rem 2rem", borderTop: "1px solid rgba(255,255,255,0.08)", textAlign: "center", color: "#64748b", fontSize: "0.75rem" }}>
+        Climate Twin — SIH 2026 Problem Statement SIH26083 • Extreme Heatwave Early Warning &amp; Human Thermal Stress Decision Twin Platform • Supporting Geospatial Engine powered by UrbanCool AI
       </footer>
     </div>
   );

@@ -58,6 +58,15 @@ class LSTScenarioSimulator:
         self.initialize()
 
         match = self.df[self.df['cell_id'] == cell_id]
+        if match.empty and cell_id.startswith("hotspot-"):
+            try:
+                num = int(cell_id.split("-")[1])
+                match = self.df[self.df['cell_id'] == f"cell-{num:03d}"]
+                if match.empty and 1 <= num <= len(self.df):
+                    match = self.df.iloc[[num - 1]]
+            except Exception:
+                pass
+
         if match.empty:
             try:
                 idx = int(cell_id)

@@ -1,7 +1,26 @@
+import os
 import ee
+import numpy as np
+import pandas as pd
 from app.core.config import GEE_PROJECT_ID, MUMBAI_AOI_BOUNDS, MUMBAI_STUDY_AREA_NAME
 
 _ee_initialized = False
+_cache_lst = {}
+_cache_indices = {}
+_cache_hotspots = {}
+_ml_features_df = None
+
+
+def _get_ml_features_df():
+    global _ml_features_df
+    if _ml_features_df is None:
+        csv_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
+            "data", "processed", "mumbai_ml_features.csv"
+        )
+        if os.path.exists(csv_path):
+            _ml_features_df = pd.read_csv(csv_path)
+    return _ml_features_df
 
 
 def get_mumbai_aoi() -> ee.Geometry:
@@ -91,6 +110,10 @@ def compute_mumbai_lst(start_date: str = "2023-01-01", end_date: str = "2024-12-
     Computes real Land Surface Temperature (LST) over Mumbai using Landsat 8/9 Collection 2 L2 data.
     Returns LST statistics (mean, min, max) and Earth Engine map tile URL for visualization.
     """
+    cache_key = f"{start_date}_{end_date}"
+    if cache_key in _cache_lst and _cache_lst[cache_key].get("status") == "success":
+        return _cache_lst[cache_key]
+
     try:
         initialize_earth_engine()
         mumbai_aoi = get_mumbai_aoi()
@@ -152,7 +175,7 @@ def compute_mumbai_lst(start_date: str = "2023-01-01", end_date: str = "2024-12-
         map_id_dict = lst_composite.getMapId(vis_params)
         tile_url = map_id_dict['tile_fetcher'].url_format
 
-        return {
+        res = {
             "status": "success",
             "study_area": MUMBAI_STUDY_AREA_NAME,
             "data_source": "Landsat 8 & 9 Collection 2 Level 2 (ST_B10)",
@@ -171,6 +194,8 @@ def compute_mumbai_lst(start_date: str = "2023-01-01", end_date: str = "2024-12-
                 "vis_params": vis_params
             }
         }
+        _cache_lst[cache_key] = res
+        return res
     except Exception as err:
         return {
             "status": "error",
@@ -206,6 +231,10 @@ def compute_mumbai_indices(start_date: str = "2023-01-01", end_date: str = "2024
     Computes real environmental driver indices (NDVI, NDBI, NDWI) over Mumbai using Sentinel-2 SR Harmonized imagery.
     Returns index statistics (mean, min, max) and Earth Engine map tile URLs for each layer.
     """
+    cache_key = f"{start_date}_{end_date}"
+    if cache_key in _cache_indices and _cache_indices[cache_key].get("status") == "success":
+        return _cache_indices[cache_key]
+
     try:
         initialize_earth_engine()
         mumbai_aoi = get_mumbai_aoi()
@@ -266,7 +295,7 @@ def compute_mumbai_indices(start_date: str = "2023-01-01", end_date: str = "2024
         ndbi_map = composite.select('NDBI').getMapId(ndbi_vis)
         ndwi_map = composite.select('NDWI').getMapId(ndwi_vis)
 
-        return {
+        res = {
             "status": "success",
             "study_area": MUMBAI_STUDY_AREA_NAME,
             "data_source": "Sentinel-2 Surface Reflectance Harmonized",
@@ -308,6 +337,8 @@ def compute_mumbai_indices(start_date: str = "2023-01-01", end_date: str = "2024
                 }
             }
         }
+        _cache_indices[cache_key] = res
+        return res
     except Exception as err:
         return {
             "status": "error",
@@ -354,6 +385,10 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
     (278 cells) reveals the true urban surface dynamics: NDVI correlates strongly negatively with LST (r = -0.8905),
     demonstrating a strong negative spatial association between NDVI and LST over the Mumbai land area.
     """
+    cache_key = f"{start_date}_{end_date}"
+    if cache_key in _cache_hotspots and _cache_hotspots[cache_key].get("status") == "success":
+        return _cache_hotspots[cache_key]
+
     try:
         initialize_earth_engine()
         mumbai_bbox = get_mumbai_aoi()
@@ -477,6 +512,10 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
         hotspots = []
         hotspot_id_counter = 1
 
+        ml_df = _get_ml_features_df()
+        ml_coords = ml_df[['latitude', 'longitude']].values if ml_df is not None else None
+        ml_cell_ids = ml_df['cell_id'].values if ml_df is not None else None
+
         for cell in cell_data:
             if cell["lst_c"] >= lst_p75:
                 # Severity score: 0 to 100 normalized relative to Mumbai LST range
@@ -489,8 +528,17 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
                 else:
                     category = "Moderate Hotspot"
 
+                # Match to canonical cell_id from the ML dataset by spatial proximity
+                assigned_cell_id = f"cell-{hotspot_id_counter:03d}"
+                if ml_coords is not None and len(ml_coords) > 0:
+                    dists = (ml_coords[:, 0] - cell["centroid"]["lat"])**2 + (ml_coords[:, 1] - cell["centroid"]["lon"])**2
+                    closest_idx = int(np.argmin(dists))
+                    assigned_cell_id = str(ml_cell_ids[closest_idx])
+
                 hotspot = {
-                    "id": f"hotspot-{hotspot_id_counter:03d}",
+                    "id": assigned_cell_id,
+                    "cell_id": assigned_cell_id,
+                    "hotspot_rank": f"hotspot-{hotspot_id_counter:03d}",
                     "centroid": cell["centroid"],
                     "mean_lst_c": round(cell["lst_c"], 2),
                     "mean_ndvi": round(cell["ndvi"], 4),
@@ -511,7 +559,7 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
         # Sort hotspots by temperature (hottest first)
         hotspots.sort(key=lambda x: x["mean_lst_c"], reverse=True)
 
-        return {
+        res = {
             "status": "success",
             "study_area": MUMBAI_STUDY_AREA_NAME,
             "methodology": {
@@ -540,6 +588,8 @@ def compute_mumbai_hotspots(start_date: str = "2023-01-01", end_date: str = "202
             },
             "hotspots": hotspots
         }
+        _cache_hotspots[cache_key] = res
+        return res
     except Exception as err:
         return {
             "status": "error",

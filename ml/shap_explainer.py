@@ -58,6 +58,25 @@ class LSTModelExplainer:
         self.model = joblib.load(MODEL_PATH)
         X = self.df[self.feature_names].values
 
+        # Patch SHAP TreeExplainer UBJSON parsing for XGBoost base_score format compatibility
+        try:
+            import shap.explainers._tree as _st
+            if hasattr(_st, "decode_ubjson_buffer") and not getattr(_st.decode_ubjson_buffer, "_is_patched", False):
+                _orig_decode = _st.decode_ubjson_buffer
+                def _patched_decode(fd):
+                    jmodel = _orig_decode(fd)
+                    try:
+                        lmp = jmodel.get("learner", {}).get("learner_model_param", {})
+                        if "base_score" in lmp and isinstance(lmp["base_score"], str):
+                            lmp["base_score"] = lmp["base_score"].strip("[]")
+                    except Exception:
+                        pass
+                    return jmodel
+                _patched_decode._is_patched = True
+                _st.decode_ubjson_buffer = _patched_decode
+        except Exception:
+            pass
+
         # Initialize SHAP TreeExplainer
         self.explainer = shap.TreeExplainer(self.model)
         shap_res = self.explainer(X)
@@ -138,6 +157,15 @@ class LSTModelExplainer:
     def explain_cell(self, cell_id: str) -> Dict[str, Any]:
         self.initialize()
         match = self.df[self.df['cell_id'] == cell_id]
+        if match.empty and cell_id.startswith("hotspot-"):
+            try:
+                num = int(cell_id.split("-")[1])
+                match = self.df[self.df['cell_id'] == f"cell-{num:03d}"]
+                if match.empty and 1 <= num <= len(self.df):
+                    match = self.df.iloc[[num - 1]]
+            except Exception:
+                pass
+
         if match.empty:
             # Fallback: try matching cell_id as index
             try:

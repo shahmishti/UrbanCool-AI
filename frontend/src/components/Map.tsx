@@ -8,7 +8,8 @@ const MapComponent = dynamic(() => import("./MapComponent"), {
     <div
       style={{
         width: "100%",
-        height: "100%",
+        height: "560px",
+        minHeight: "560px",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
