@@ -10,7 +10,9 @@ import LiveConditionsView from "@/components/sih/LiveConditionsView";
 import ThermalStressView from "@/components/sih/ThermalStressView";
 import EarlyWarningAlertsView from "@/components/sih/EarlyWarningAlertsView";
 import OverviewDashboardView from "@/components/sih/OverviewDashboardView";
+import HeatMitigationView from "@/components/sih/HeatMitigationView";
 import type { ThermalStressInputs } from "@/services/thermal-stress/thermal-stress-engine";
+import type { MitigationInterventionId } from "@/services/mitigation/mitigation-types";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -194,7 +196,7 @@ export type SihNavTab =
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState<SihNavTab>("live_conditions");
   const [urbanSubTab, setUrbanSubTab] = useState<"satellite_map" | "drivers">("satellite_map");
-  const [mitigationSubTab, setMitigationSubTab] = useState<"scenario" | "prioritization">("scenario");
+  const [mitigationSubTab, setMitigationSubTab] = useState<"action_planner" | "scenario" | "prioritization">("action_planner");
   const [activeLayer, setActiveLayer] = useState<"LST" | "NDVI" | "NDBI" | "NDWI">("LST");
 
   // Live Conditions → Thermal Stress pipeline: lifted state
@@ -635,6 +637,15 @@ export default function Dashboard() {
             hotspotData={hotspotData}
             onNavigateToForecast={() => setActiveTab("forecast")}
             onNavigateToMitigation={() => setActiveTab("mitigation")}
+            onNavigateToScenario={(interventionId, cellId) => {
+              setActiveTab("mitigation");
+              setMitigationSubTab("scenario");
+              setSimIntervention(interventionId);
+              if (cellId && hotspotData?.hotspots) {
+                const found = hotspotData.hotspots.find((h: any) => h.id === cellId);
+                if (found) setSelectedHotspot(found);
+              }
+            }}
           />
         )}
 
@@ -1348,6 +1359,7 @@ export default function Dashboard() {
 
               <div style={{ display: "flex", gap: "0.35rem", background: "rgba(15, 23, 42, 0.7)", padding: "0.3rem", borderRadius: "8px", flexWrap: "wrap" }}>
                 {[
+                  { id: "action_planner", label: "🎯 Heat Mitigation Action Planner" },
                   { id: "scenario", label: "🧪 Cooling Scenario Lab" },
                   { id: "prioritization", label: "📋 Mitigation Planning" },
                 ].map((st) => (
@@ -1371,6 +1383,23 @@ export default function Dashboard() {
                 ))}
               </div>
             </div>
+
+            {/* Sub-view 0: Heat Mitigation Action Planner (SIH26083 Stage 6 Action Planning) */}
+            {mitigationSubTab === "action_planner" && (
+              <HeatMitigationView
+                hotspotData={hotspotData}
+                onSelectScenario={(interventionId: MitigationInterventionId, cellId?: string) => {
+                  setMitigationSubTab("scenario");
+                  setSimIntervention(interventionId);
+                  if (cellId && hotspotData?.hotspots) {
+                    const found = hotspotData.hotspots.find((h: any) => h.id === cellId);
+                    if (found) setSelectedHotspot(found);
+                  }
+                }}
+                onNavigateToRiskMap={() => setActiveTab("risk_map")}
+                onNavigateToAlerts={() => setActiveTab("alerts")}
+              />
+            )}
 
             {/* Sub-view 1: Cooling Scenario Lab */}
             {mitigationSubTab === "scenario" && (
