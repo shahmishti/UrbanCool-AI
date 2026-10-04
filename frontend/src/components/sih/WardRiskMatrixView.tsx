@@ -13,6 +13,7 @@ import {
   buildLocationHeatRiskContext,
   getHighestPriorityAreas,
 } from "@/services/vulnerability/vulnerability-service";
+import { evaluateLocationMitigationPlan } from "@/services/mitigation/mitigation-service";
 import type {
   LocationHeatRiskContext,
   MapDisplayLayer,
@@ -23,12 +24,14 @@ import type { OverallStressLevel } from "@/services/thermal-stress/types";
 interface WardRiskMatrixProps {
   onNavigateToMitigation?: () => void;
   onNavigateToForecast?: () => void;
+  onNavigateToScenario?: (interventionId: string, cellId?: string) => void;
   hotspotData?: any;
 }
 
 export default function WardRiskMatrixView({
   onNavigateToMitigation,
   onNavigateToForecast,
+  onNavigateToScenario,
   hotspotData,
 }: WardRiskMatrixProps) {
   // 1. Calculate spatial thermal stress for all locations deterministically
@@ -59,6 +62,11 @@ export default function WardRiskMatrixView({
   const activeContext: LocationHeatRiskContext = useMemo(() => {
     return contextMap.get(selectedFeature.id) || contextFeatures[0];
   }, [selectedFeature, contextMap, contextFeatures]);
+
+  // Mitigation Action Plan
+  const mitigationPlan = useMemo(() => {
+    return evaluateLocationMitigationPlan(activeContext, hotspotData?.hotspots);
+  }, [activeContext, hotspotData]);
 
   // Top Response Priority Locations (Hazard + Exposure + Vulnerability)
   const topPriorityLocations = useMemo(() => {
@@ -422,6 +430,72 @@ export default function WardRiskMatrixView({
               <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.66rem", color: "#94a3b8", lineHeight: 1.35 }}>
                 💡 <em>Scientific Distinction:</em> Satellite LST is radiometric surface skin warmth (asphalt and roofs). It is not human physiological thermal stress.
               </p>
+            </div>
+
+            {/* Action Card: HEAT RESPONSE ACTION */}
+            <div
+              style={{
+                background: "rgba(15, 23, 42, 0.9)",
+                border: "1.5px solid #34d399",
+                borderRadius: "10px",
+                padding: "0.85rem",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.5rem",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: "0.68rem", fontWeight: 800, color: "#34d399", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  HEAT RESPONSE ACTION
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.62rem",
+                    padding: "2px 6px",
+                    borderRadius: "4px",
+                    backgroundColor: "rgba(52, 211, 153, 0.2)",
+                    color: "#34d399",
+                    fontWeight: 800,
+                  }}
+                >
+                  {mitigationPlan.topRecommendedIntervention.priority}
+                </span>
+              </div>
+
+              <div style={{ fontSize: "0.82rem", fontWeight: 800, color: "#f8fafc" }}>
+                Recommended Action: <span style={{ color: "#34d399" }}>{mitigationPlan.topRecommendedIntervention.name}</span>
+              </div>
+
+              <div style={{ fontSize: "0.72rem", color: "#cbd5e1", lineHeight: 1.4 }}>
+                <strong>Why:</strong> {mitigationPlan.topRecommendedIntervention.rationale}
+              </div>
+
+              <button
+                onClick={() => {
+                  if (onNavigateToScenario) {
+                    onNavigateToScenario(mitigationPlan.topRecommendedIntervention.interventionId, selectedFeature.id);
+                  } else if (onNavigateToMitigation) {
+                    onNavigateToMitigation();
+                  }
+                }}
+                style={{
+                  marginTop: "0.2rem",
+                  padding: "0.45rem 0.75rem",
+                  borderRadius: "6px",
+                  background: "rgba(52, 211, 153, 0.2)",
+                  border: "1px solid rgba(52, 211, 153, 0.4)",
+                  color: "#a7f3d0",
+                  fontSize: "0.72rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "5px",
+                }}
+              >
+                <span>🧪</span> Evaluate in Scenario Lab →
+              </button>
             </div>
           </div>
 
