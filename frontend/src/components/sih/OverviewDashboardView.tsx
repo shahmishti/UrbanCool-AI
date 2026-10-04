@@ -74,6 +74,7 @@ export default function OverviewDashboardView({
   setSelectedHotspot,
   loading,
   onNavigate,
+  onConditionsChange,
 }: OverviewDashboardProps) {
   // Live weather station state (explicitly labeled as Demo/Simulated stream pending IoT pipeline)
   const [selectedStation, setSelectedStation] = useState<"santacruz" | "colaba">("santacruz");
