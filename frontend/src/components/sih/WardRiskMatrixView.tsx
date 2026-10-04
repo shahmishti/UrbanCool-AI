@@ -9,6 +9,14 @@ import {
   getRiskColor,
 } from "@/services/risk-map/risk-map-service";
 import { DEMO_HEAT_RISK_GRID } from "@/services/risk-map/demo-weather-data";
+import {
+  buildLocationHeatRiskContext,
+  getHighestPriorityAreas,
+} from "@/services/vulnerability/vulnerability-service";
+import type {
+  LocationHeatRiskContext,
+  MapDisplayLayer,
+} from "@/services/vulnerability/vulnerability-types";
 import type { LocationRiskFeature } from "@/services/risk-map/risk-map-types";
 import type { OverallStressLevel } from "@/services/thermal-stress/types";
 
@@ -28,21 +36,45 @@ export default function WardRiskMatrixView({
     return computeSpatialHeatRisk(DEMO_HEAT_RISK_GRID, hotspotData?.hotspots || []);
   }, [hotspotData]);
 
+  // 2. Build multi-pillar Hazard + Exposure + Vulnerability context for all locations
+  const contextFeatures = useMemo<LocationHeatRiskContext[]>(() => {
+    return features.map((f) => buildLocationHeatRiskContext(f));
+  }, [features]);
+
+  const contextMap = useMemo(() => {
+    const map = new Map<string, LocationHeatRiskContext>();
+    for (const ctx of contextFeatures) {
+      map.set(ctx.locationId, ctx);
+    }
+    return map;
+  }, [contextFeatures]);
+
   // Selected location state for detail panel (defaults to top-ranked risk location)
   const [selectedFeature, setSelectedFeature] = useState<LocationRiskFeature>(features[0]);
-  const [mapMode, setMapMode] = useState<"thermal_stress" | "surface_lst">("thermal_stress");
+  const [mapMode, setMapMode] = useState<MapDisplayLayer>("thermal_stress");
+  const [rankingMode, setRankingMode] = useState<"priority" | "thermal_stress">("priority");
   const [filterLevel, setFilterLevel] = useState<"ALL" | OverallStressLevel>("ALL");
 
-  // Sorted list of highest risk locations (sorted by thermalStressScore, NOT LST)
-  const highestRiskLocations = useMemo(() => {
+  // Active location context
+  const activeContext: LocationHeatRiskContext = useMemo(() => {
+    return contextMap.get(selectedFeature.id) || contextFeatures[0];
+  }, [selectedFeature, contextMap, contextFeatures]);
+
+  // Top Response Priority Locations (Hazard + Exposure + Vulnerability)
+  const topPriorityLocations = useMemo(() => {
+    return getHighestPriorityAreas(contextFeatures, 15);
+  }, [contextFeatures]);
+
+  // Top Thermal Stress Locations (Hazard only)
+  const highestThermalStressLocations = useMemo(() => {
     return getHighestRiskAreas(features, 15);
   }, [features]);
 
-  // Filtered list based on risk level button
-  const displayLocations = useMemo(() => {
-    if (filterLevel === "ALL") return highestRiskLocations;
+  // Filtered thermal stress list
+  const displayThermalLocations = useMemo(() => {
+    if (filterLevel === "ALL") return highestThermalStressLocations;
     return features.filter((f) => f.riskLevel === filterLevel);
-  }, [features, highestRiskLocations, filterLevel]);
+  }, [features, highestThermalStressLocations, filterLevel]);
 
   // Same-temperature USP demonstration pair from spatial grid
   const { highRiskArea, lowRiskArea } = useMemo(() => {
@@ -77,7 +109,7 @@ export default function WardRiskMatrixView({
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.35rem" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.35rem", flexWrap: "wrap" }}>
             <span
               style={{
                 fontSize: "0.72rem",
@@ -92,23 +124,36 @@ export default function WardRiskMatrixView({
             >
               Step 3 of SIH26083 Pipeline
             </span>
-            <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-              • Spatial Biometeorological Assessment
+            <span
+              style={{
+                fontSize: "0.68rem",
+                padding: "0.2rem 0.6rem",
+                borderRadius: "4px",
+                backgroundColor: "rgba(168, 85, 247, 0.15)",
+                color: "#c084fc",
+                border: "1px solid rgba(168, 85, 247, 0.3)",
+                fontWeight: 800,
+                letterSpacing: "0.04em",
+              }}
+            >
+              SIMULATED VULNERABILITY &amp; EXPOSURE DATA • DEMO
             </span>
           </div>
           <h2 style={{ fontSize: "1.45rem", fontWeight: 900, color: "#ffffff", margin: 0 }}>
-            Mumbai Human Heat Risk Map
+            Mumbai Human Heat Risk &amp; Vulnerability Map
           </h2>
-          <p style={{ fontSize: "0.82rem", color: "#cbd5e1", margin: "0.35rem 0 0 0", maxWidth: "800px" }}>
-            Geographic evaluation of human thermal stress across Mumbai’s 1.5 km Heat Risk Grid.
-            Risk is calculated deterministically using the central Thermal Stress Engine (NOAA Heat Index + ISO 7243 sWBGT + Bröde UTCI) — not from satellite surface temperature alone.
+          <p style={{ fontSize: "0.82rem", color: "#cbd5e1", margin: "0.35rem 0 0 0", maxWidth: "820px" }}>
+            Three-pillar biometeorological evaluation combining <strong>Hazard</strong> (Human Thermal Stress), <strong>Exposure</strong> (Population &amp; Infrastructure Density), and <strong>Vulnerability</strong> (Demographic sensitivity).
           </p>
+          <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.35rem", fontStyle: "italic" }}>
+            Demographic and infrastructure values are simulated for prototype demonstration. Production deployment should use validated municipal/census and infrastructure datasets.
+          </div>
         </div>
 
         {/* Status Badge */}
         <div
           style={{
-            background: "rgba(15, 23, 42, 0.8)",
+            background: "rgba(15, 23, 42, 0.85)",
             border: "1px dashed rgba(56, 189, 248, 0.4)",
             borderRadius: "8px",
             padding: "0.6rem 0.9rem",
@@ -119,116 +164,95 @@ export default function WardRiskMatrixView({
             textAlign: "right",
           }}
         >
-          <span style={{ color: "#38bdf8", fontWeight: 700 }}>
-            🗺️ Heat Risk Grid (1.5 km × 1.5 km)
-          </span>
-          <span style={{ color: "#fbbf24", fontSize: "0.68rem" }}>
-            Deterministic Microclimate Simulation (Demo)
-          </span>
-          <span style={{ color: "#94a3b8", fontSize: "0.66rem" }}>
-            Architecture ready for MCGM 24 Ward Boundaries
-          </span>
+          <div style={{ color: "#38bdf8", fontWeight: 700 }}>
+            Active Layer: <span style={{ textTransform: "capitalize", color: "#f8fafc" }}>{mapMode.replace("_", " ")}</span>
+          </div>
+          <div style={{ color: "#94a3b8", fontSize: "0.7rem" }}>
+            Coverage: <strong>35 Deterministic Grids</strong> &bull; 1.5 km Resolution
+          </div>
         </div>
       </div>
 
-      {/* ─── Main Map + Detail Split Grid ─────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: "1.25rem", alignItems: "start" }}>
+      {/* ─── Main Map Canvas + Right Inspector Split ───────────────────────── */}
+      <div style={{ display: "grid", gridTemplateColumns: "1.45fr 1fr", gap: "1.5rem" }}>
         
-        {/* Left Column: Interactive Map */}
-        <div
-          style={{
-            background: "rgba(17, 24, 39, 0.8)",
-            borderRadius: "14px",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            padding: "1.25rem",
-            display: "flex",
-            flexDirection: "column",
-            gap: "1rem",
-            boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
-          }}
-        >
-          {/* Map Header */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-            <div>
-              <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#f8fafc", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <span>📍</span> Spatial Thermal Stress Distribution
-              </div>
-              <span style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
-                Click any cell or marker to inspect its local weather and biometeorological drivers.
-              </span>
-            </div>
-
-            <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
-              Active Layer: <strong style={{ color: mapMode === "thermal_stress" ? "#f43f5e" : "#38bdf8" }}>
-                {mapMode === "thermal_stress" ? "Human Thermal Stress" : "Satellite LST"}
-              </strong>
-            </div>
-          </div>
-
+        {/* Left Column: Interactive Map Canvas + Summary */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+          
           {/* Map Container */}
-          <HeatRiskMap
-            features={features}
-            selectedFeature={selectedFeature}
-            onSelectFeature={(feat) => setSelectedFeature(feat)}
-            mapMode={mapMode}
-            onMapModeChange={(mode) => setMapMode(mode)}
-          />
-
-          {/* Quick Stats Ribbon */}
           <div
             style={{
+              background: "rgba(17, 24, 39, 0.8)",
+              borderRadius: "14px",
+              border: "1px solid rgba(255, 255, 255, 0.1)",
+              padding: "0.5rem",
+              boxShadow: "0 8px 32px rgba(0, 0, 0, 0.35)",
+            }}
+          >
+            <HeatRiskMap
+              features={features}
+              selectedFeature={selectedFeature}
+              onSelectFeature={(feat) => setSelectedFeature(feat)}
+              mapMode={mapMode}
+              onMapModeChange={(mode) => setMapMode(mode)}
+            />
+          </div>
+
+          {/* Quick Risk Category Counter */}
+          <div
+            style={{
+              background: "rgba(15, 23, 42, 0.85)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              borderRadius: "10px",
+              padding: "0.75rem 1.25rem",
               display: "grid",
               gridTemplateColumns: "repeat(5, 1fr)",
-              gap: "0.5rem",
-              background: "rgba(15, 23, 42, 0.6)",
-              padding: "0.75rem",
-              borderRadius: "8px",
-              border: "1px solid rgba(255, 255, 255, 0.06)",
+              gap: "0.75rem",
               textAlign: "center",
             }}
           >
             <div>
-              <span style={{ fontSize: "0.64rem", color: "#9f1239", fontWeight: 700, textTransform: "uppercase" }}>Extreme</span>
+              <span style={{ fontSize: "0.64rem", color: "#dc2626", fontWeight: 700, textTransform: "uppercase" }}>Extreme</span>
               <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#fca5a5" }}>{riskCounts.EXTREME}</div>
               <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Score &ge; 80</span>
             </div>
             <div>
-              <span style={{ fontSize: "0.64rem", color: "#f43f5e", fontWeight: 700, textTransform: "uppercase" }}>Very High</span>
-              <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#fda4af" }}>{riskCounts["VERY HIGH"]}</div>
+              <span style={{ fontSize: "0.64rem", color: "#ea580c", fontWeight: 700, textTransform: "uppercase" }}>Very High</span>
+              <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#fdba74" }}>{riskCounts["VERY HIGH"]}</div>
               <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Score 60–79</span>
             </div>
             <div>
-              <span style={{ fontSize: "0.64rem", color: "#fb923c", fontWeight: 700, textTransform: "uppercase" }}>High</span>
-              <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#fed7aa" }}>{riskCounts.HIGH}</div>
+              <span style={{ fontSize: "0.64rem", color: "#d97706", fontWeight: 700, textTransform: "uppercase" }}>High</span>
+              <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#fcd34d" }}>{riskCounts.HIGH}</div>
               <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Score 40–59</span>
             </div>
             <div>
-              <span style={{ fontSize: "0.64rem", color: "#fbbf24", fontWeight: 700, textTransform: "uppercase" }}>Moderate</span>
+              <span style={{ fontSize: "0.64rem", color: "#ca8a04", fontWeight: 700, textTransform: "uppercase" }}>Moderate</span>
               <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#fef08a" }}>{riskCounts.MODERATE}</div>
               <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Score 20–39</span>
             </div>
             <div>
-              <span style={{ fontSize: "0.64rem", color: "#34d399", fontWeight: 700, textTransform: "uppercase" }}>Low</span>
-              <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#a7f3d0" }}>{riskCounts.LOW}</div>
+              <span style={{ fontSize: "0.64rem", color: "#16a34a", fontWeight: 700, textTransform: "uppercase" }}>Low</span>
+              <div style={{ fontSize: "1.15rem", fontWeight: 900, color: "#86efac" }}>{riskCounts.LOW}</div>
               <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Score &lt; 20</span>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Selected Area Inspection + Highest Risk List */}
+        {/* Right Column: Multi-Pillar Location Inspection & Top Priority Rankings */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
           
-          {/* Card 1: Selected Location Details */}
+          {/* Card 1: Selected Location Details (Hazard + Exposure + Vulnerability) */}
           <div
             style={{
-              background: "rgba(17, 24, 39, 0.85)",
+              background: "rgba(17, 24, 39, 0.9)",
               borderRadius: "14px",
-              border: `2px solid ${selectedFeature.riskColor}60`,
+              border: `2px solid ${activeContext.responsePriority.color}60`,
               padding: "1.25rem",
               display: "flex",
               flexDirection: "column",
               gap: "0.85rem",
-              boxShadow: `0 4px 20px ${selectedFeature.riskColor}20`,
+              boxShadow: `0 4px 20px ${activeContext.responsePriority.color}20`,
             }}
           >
             {/* Header */}
@@ -240,136 +264,168 @@ export default function WardRiskMatrixView({
                 <h3 style={{ fontSize: "1.15rem", fontWeight: 900, color: "#ffffff", margin: "0.2rem 0" }}>
                   {selectedFeature.name}
                 </h3>
-                {selectedFeature.wardHint && (
-                  <span style={{ fontSize: "0.72rem", color: "#38bdf8", fontWeight: 600 }}>
-                    Municipal Proxy: {selectedFeature.wardHint}
-                  </span>
-                )}
-              </div>
-
-              <div
-                style={{
-                  padding: "0.3rem 0.75rem",
-                  borderRadius: "6px",
-                  background: `${selectedFeature.riskColor}25`,
-                  border: `1px solid ${selectedFeature.riskColor}`,
-                  color: selectedFeature.riskColor,
-                  fontWeight: 900,
-                  fontSize: "0.8rem",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                }}
-              >
-                {selectedFeature.riskLevel} RISK
-              </div>
-            </div>
-
-            {/* Score Bar */}
-            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.75rem", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.06)" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
-                <span style={{ fontSize: "0.72rem", color: "#94a3b8", fontWeight: 600 }}>
-                  Overall Human Thermal Stress Score:
-                </span>
-                <span style={{ fontSize: "1.1rem", fontWeight: 900, color: selectedFeature.riskColor }}>
-                  {selectedFeature.thermalStressScore} <span style={{ fontSize: "0.75rem", color: "#64748b" }}>/ 100</span>
+                <span style={{ fontSize: "0.72rem", color: "#38bdf8", fontWeight: 600 }}>
+                  Municipal Ward: {activeContext.wardCode}
                 </span>
               </div>
-              <div style={{ height: "6px", borderRadius: "3px", background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-                <div style={{ height: "100%", width: `${selectedFeature.thermalStressScore}%`, backgroundColor: selectedFeature.riskColor, transition: "width 0.4s ease" }} />
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: "0.3rem", fontSize: "0.65rem", color: "#64748b" }}>
-                <span>Low Risk (0)</span>
-                <span>Moderate (20)</span>
-                <span>High (40)</span>
-                <span>Very High (60)</span>
-                <span>Extreme (80+)</span>
-              </div>
-            </div>
 
-            {/* Weather Inputs */}
-            <div>
-              <div style={{ fontSize: "0.7rem", color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.35rem" }}>
-                Microclimate Inputs (Simulated Station Feed):
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
-                <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "0.5rem 0.75rem", borderRadius: "6px" }}>
-                  <span style={{ fontSize: "0.64rem", color: "#94a3b8", display: "block" }}>Air Temperature (Ta)</span>
-                  <strong style={{ fontSize: "1rem", color: "#f43f5e" }}>{selectedFeature.temperature} °C</strong>
+              {/* Response Priority Badge */}
+              <div style={{ textAlign: "right" }}>
+                <div
+                  style={{
+                    padding: "0.3rem 0.75rem",
+                    borderRadius: "6px",
+                    background: `${activeContext.responsePriority.color}25`,
+                    border: `1.5px solid ${activeContext.responsePriority.color}`,
+                    color: activeContext.responsePriority.color,
+                    fontWeight: 900,
+                    fontSize: "0.8rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  {activeContext.responsePriority.level} PRIORITY
                 </div>
-                <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "0.5rem 0.75rem", borderRadius: "6px" }}>
-                  <span style={{ fontSize: "0.64rem", color: "#94a3b8", display: "block" }}>Relative Humidity</span>
-                  <strong style={{ fontSize: "1rem", color: "#38bdf8" }}>{selectedFeature.humidity} %</strong>
-                </div>
-                <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "0.5rem 0.75rem", borderRadius: "6px" }}>
-                  <span style={{ fontSize: "0.64rem", color: "#94a3b8", display: "block" }}>Wind Speed</span>
-                  <strong style={{ fontSize: "1rem", color: "#34d399" }}>{selectedFeature.windSpeed} km/h</strong>
-                </div>
-                <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "0.5rem 0.75rem", borderRadius: "6px" }}>
-                  <span style={{ fontSize: "0.64rem", color: "#94a3b8", display: "block" }}>Solar Radiation</span>
-                  <strong style={{ fontSize: "1rem", color: "#fbbf24" }}>{selectedFeature.solarRadiation} W/m²</strong>
+                <div style={{ fontSize: "0.68rem", color: "#94a3b8", marginTop: "2px" }}>
+                  Priority Score: <strong style={{ color: activeContext.responsePriority.color }}>{activeContext.responsePriority.score}/100</strong>
                 </div>
               </div>
             </div>
 
-            {/* Calculated Thermal Indices */}
-            <div>
-              <div style={{ fontSize: "0.7rem", color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.35rem" }}>
-                Calculated Biometeorological Indices:
+            {/* 3 Pillars Overview Strip */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem" }}>
+              {/* Pillar 1: HAZARD */}
+              <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.6rem", borderRadius: "8px", border: `1px solid ${selectedFeature.riskColor}40` }}>
+                <span style={{ fontSize: "0.62rem", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700 }}>1. HAZARD</span>
+                <div style={{ fontSize: "1.1rem", fontWeight: 900, color: selectedFeature.riskColor, margin: "2px 0" }}>
+                  {selectedFeature.thermalStressScore} <span style={{ fontSize: "0.65rem", color: "#64748b" }}>/ 100</span>
+                </div>
+                <div style={{ fontSize: "0.65rem", color: selectedFeature.riskColor, fontWeight: 700 }}>
+                  {selectedFeature.riskLevel}
+                </div>
+                <div style={{ fontSize: "0.6rem", color: "#64748b" }}>Physiological Stress</div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem" }}>
-                <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "0.5rem", borderRadius: "6px", border: "1px solid rgba(244, 63, 94, 0.2)" }}>
-                  <span style={{ fontSize: "0.62rem", color: "#94a3b8", display: "block" }}>Heat Index</span>
-                  <strong style={{ fontSize: "0.95rem", color: selectedFeature.thermalStress.heatIndex.categoryColor }}>
-                    {selectedFeature.heatIndex}°C
-                  </strong>
-                  <span style={{ fontSize: "0.6rem", color: "#64748b", display: "block" }}>{selectedFeature.thermalStress.heatIndex.category}</span>
+
+              {/* Pillar 2: EXPOSURE */}
+              <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.6rem", borderRadius: "8px", border: `1px solid ${activeContext.exposure.color}40` }}>
+                <span style={{ fontSize: "0.62rem", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700 }}>2. EXPOSURE</span>
+                <div style={{ fontSize: "1.1rem", fontWeight: 900, color: activeContext.exposure.color, margin: "2px 0" }}>
+                  {activeContext.exposure.score} <span style={{ fontSize: "0.65rem", color: "#64748b" }}>/ 100</span>
                 </div>
-                <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "0.5rem", borderRadius: "6px", border: "1px solid rgba(251, 146, 60, 0.2)" }}>
-                  <span style={{ fontSize: "0.62rem", color: "#94a3b8", display: "block" }}>Est. WBGT</span>
-                  <strong style={{ fontSize: "0.95rem", color: selectedFeature.thermalStress.wbgt.categoryColor }}>
-                    {selectedFeature.wbgt}°C
-                  </strong>
-                  <span style={{ fontSize: "0.6rem", color: "#64748b", display: "block" }}>{selectedFeature.thermalStress.wbgt.category}</span>
+                <div style={{ fontSize: "0.65rem", color: activeContext.exposure.color, fontWeight: 700 }}>
+                  {activeContext.exposure.level}
                 </div>
-                <div style={{ background: "rgba(15, 23, 42, 0.6)", padding: "0.5rem", borderRadius: "6px", border: "1px solid rgba(168, 85, 247, 0.2)" }}>
-                  <span style={{ fontSize: "0.62rem", color: "#94a3b8", display: "block" }}>Est. UTCI</span>
-                  <strong style={{ fontSize: "0.95rem", color: selectedFeature.thermalStress.utci.categoryColor }}>
-                    {selectedFeature.utci}°C
-                  </strong>
-                  <span style={{ fontSize: "0.6rem", color: "#64748b", display: "block" }}>{selectedFeature.thermalStress.utci.category}</span>
+                <div style={{ fontSize: "0.6rem", color: "#64748b" }}>Density: {activeContext.exposure.densityCategory}</div>
+              </div>
+
+              {/* Pillar 3: VULNERABILITY */}
+              <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.6rem", borderRadius: "8px", border: `1px solid ${activeContext.vulnerability.color}40` }}>
+                <span style={{ fontSize: "0.62rem", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700 }}>3. VULNERABILITY</span>
+                <div style={{ fontSize: "1.1rem", fontWeight: 900, color: activeContext.vulnerability.color, margin: "2px 0" }}>
+                  {activeContext.vulnerability.score} <span style={{ fontSize: "0.65rem", color: "#64748b" }}>/ 100</span>
+                </div>
+                <div style={{ fontSize: "0.65rem", color: activeContext.vulnerability.color, fontWeight: 700 }}>
+                  {activeContext.vulnerability.level}
+                </div>
+                <div style={{ fontSize: "0.6rem", color: "#64748b" }}>Sens. Cohorts: {activeContext.vulnerability.sensitiveAgeCohortPct}%</div>
+              </div>
+            </div>
+
+            {/* Microclimate & Thermal Indices (HAZARD Details) */}
+            <div style={{ background: "rgba(15, 23, 42, 0.6)", borderRadius: "8px", padding: "0.75rem", border: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ fontSize: "0.68rem", color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.4rem" }}>
+                HAZARD: Weather Inputs &amp; Thermal Indices
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.4rem", fontSize: "0.72rem", marginBottom: "0.5rem" }}>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "4px 6px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Air Temp</span>
+                  <strong style={{ color: "#f43f5e" }}>{selectedFeature.temperature}°C</strong>
+                </div>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "4px 6px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Humidity</span>
+                  <strong style={{ color: "#38bdf8" }}>{selectedFeature.humidity}%</strong>
+                </div>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "4px 6px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Wind</span>
+                  <strong style={{ color: "#34d399" }}>{selectedFeature.windSpeed} km/h</strong>
+                </div>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "4px 6px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Solar</span>
+                  <strong style={{ color: "#fbbf24" }}>{selectedFeature.solarRadiation} W/m²</strong>
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.4rem", fontSize: "0.72rem" }}>
+                <div style={{ color: "#fda4af" }}>HI: <strong>{selectedFeature.heatIndex}°C</strong></div>
+                <div style={{ color: "#fed7aa" }}>sWBGT: <strong>{selectedFeature.wbgt}°C</strong></div>
+                <div style={{ color: "#e9d5ff" }}>UTCI: <strong>{selectedFeature.utci}°C</strong></div>
+              </div>
+            </div>
+
+            {/* Demographics & Infrastructure Inventory (EXPOSURE & VULNERABILITY Details) */}
+            <div style={{ background: "rgba(15, 23, 42, 0.6)", borderRadius: "8px", padding: "0.75rem", border: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ fontSize: "0.68rem", color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.4rem" }}>
+                EXPOSURE, VULNERABILITY &amp; INFRASTRUCTURE INVENTORY
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem", fontSize: "0.72rem", marginBottom: "0.5rem" }}>
+                <div>Pop. Density: <strong style={{ color: "#f8fafc" }}>{activeContext.exposure.densityCategory}</strong></div>
+                <div>Outdoor Workers: <strong style={{ color: "#c084fc" }}>{activeContext.vulnerability.outdoorWorkerPct}%</strong></div>
+                <div>Elderly (&ge;65): <strong style={{ color: "#e2e8f0" }}>{activeContext.vulnerability.sensitiveAgeCohortPct}%</strong></div>
+                <div>Cooling Deficit: <strong style={{ color: activeContext.vulnerability.color }}>{activeContext.vulnerability.coolingDeficitScore}/100</strong></div>
+              </div>
+
+              {/* Infrastructure Counts */}
+              <div style={{ borderTop: "1px solid rgba(255,255,255,0.05)", paddingTop: "0.4rem", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.3rem", fontSize: "0.68rem", textAlign: "center" }}>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "3px 4px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", display: "block" }}>Hospitals</span>
+                  <strong style={{ color: "#38bdf8" }}>{activeContext.infrastructure.hospitals}</strong>
+                </div>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "3px 4px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", display: "block" }}>Schools</span>
+                  <strong style={{ color: "#e2e8f0" }}>{activeContext.infrastructure.schools}</strong>
+                </div>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "3px 4px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", display: "block" }}>Cooling Shelters</span>
+                  <strong style={{ color: "#34d399" }}>{activeContext.infrastructure.coolingCentres}</strong>
+                </div>
+                <div style={{ background: "rgba(15,23,42,0.8)", padding: "3px 4px", borderRadius: "4px" }}>
+                  <span style={{ color: "#64748b", display: "block" }}>Crit. Assets</span>
+                  <strong style={{ color: "#fbbf24" }}>{activeContext.infrastructure.criticalInfrastructure}</strong>
                 </div>
               </div>
             </div>
 
-            {/* Why is this area at risk? */}
-            <div style={{ background: "rgba(15, 23, 42, 0.5)", padding: "0.75rem", borderRadius: "8px", borderLeft: `3px solid ${selectedFeature.riskColor}` }}>
-              <div style={{ fontSize: "0.7rem", color: "#f8fafc", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.3rem" }}>
-                Why is this area at risk?
+            {/* Why is this area high priority? (Data-Driven Explanation) */}
+            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.75rem", borderRadius: "8px", borderLeft: `3px solid ${activeContext.responsePriority.color}` }}>
+              <div style={{ fontSize: "0.68rem", color: "#f8fafc", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.25rem" }}>
+                Why is this area high priority? (Operational Drivers)
               </div>
-              <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.72rem", color: "#cbd5e1", lineHeight: 1.45 }}>
-                {selectedFeature.riskDrivers.map((d, i) => (
+              <p style={{ margin: "0 0 0.35rem 0", fontSize: "0.74rem", color: "#cbd5e1", lineHeight: 1.45 }}>
+                {activeContext.responsePriority.explanation}
+              </p>
+              <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.7rem", color: "#94a3b8", lineHeight: 1.4 }}>
+                {activeContext.responsePriority.drivers.map((d, i) => (
                   <li key={i}>{d}</li>
                 ))}
               </ul>
             </div>
 
             {/* Secondary LST Comparison */}
-            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.75rem", borderRadius: "8px", border: "1px solid rgba(56, 189, 248, 0.2)" }}>
+            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.65rem 0.75rem", borderRadius: "8px", border: "1px solid rgba(56, 189, 248, 0.2)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "0.7rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase" }}>
+                <span style={{ fontSize: "0.68rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase" }}>
                   Secondary Reference: Satellite LST
                 </span>
-                <strong style={{ fontSize: "0.92rem", color: "#f43f5e" }}>
+                <strong style={{ fontSize: "0.88rem", color: "#f43f5e" }}>
                   {selectedFeature.surfaceLstC ? `${selectedFeature.surfaceLstC}°C LST` : "N/A"}
                 </strong>
               </div>
-              <p style={{ margin: "0.3rem 0 0 0", fontSize: "0.68rem", color: "#94a3b8", lineHeight: 1.4 }}>
-                💡 <em>Scientific Distinction:</em> Satellite LST is radiometric surface skin warmth (asphalt and roofs) measured from space. It is not the same as human thermal stress, which measures internal biological heat strain.
+              <p style={{ margin: "0.25rem 0 0 0", fontSize: "0.66rem", color: "#94a3b8", lineHeight: 1.35 }}>
+                💡 <em>Scientific Distinction:</em> Satellite LST is radiometric surface skin warmth (asphalt and roofs). It is not human physiological thermal stress.
               </p>
             </div>
           </div>
 
-          {/* Card 2: Highest Human Heat Risk Areas (Ranked by Thermal Stress Score) */}
+          {/* Card 2: Highest Response Priority vs Highest Thermal Stress Areas */}
           <div
             style={{
               background: "rgba(17, 24, 39, 0.85)",
@@ -381,93 +437,160 @@ export default function WardRiskMatrixView({
               gap: "0.75rem",
             }}
           >
+            {/* Tab Switcher: Priority Ranking vs Thermal Stress Ranking */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-              <div>
-                <h4 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#ffffff", margin: 0 }}>
-                  Highest Human Heat Risk Areas
-                </h4>
-                <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>
-                  Ranked by overall thermal stress score (NOT by LST)
-                </span>
+              <div style={{ display: "flex", gap: "4px", background: "rgba(15, 23, 42, 0.8)", padding: "3px", borderRadius: "6px" }}>
+                <button
+                  onClick={() => setRankingMode("priority")}
+                  style={{
+                    padding: "3px 8px",
+                    borderRadius: "4px",
+                    fontSize: "0.7rem",
+                    fontWeight: rankingMode === "priority" ? 800 : 500,
+                    backgroundColor: rankingMode === "priority" ? "rgba(225, 29, 72, 0.25)" : "transparent",
+                    color: rankingMode === "priority" ? "#fecdd3" : "#94a3b8",
+                    border: rankingMode === "priority" ? "1px solid rgba(225, 29, 72, 0.5)" : "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  🚨 Top Response Priority
+                </button>
+                <button
+                  onClick={() => setRankingMode("thermal_stress")}
+                  style={{
+                    padding: "3px 8px",
+                    borderRadius: "4px",
+                    fontSize: "0.7rem",
+                    fontWeight: rankingMode === "thermal_stress" ? 800 : 500,
+                    backgroundColor: rankingMode === "thermal_stress" ? "rgba(56, 189, 248, 0.25)" : "transparent",
+                    color: rankingMode === "thermal_stress" ? "#38bdf8" : "#94a3b8",
+                    border: rankingMode === "thermal_stress" ? "1px solid rgba(56, 189, 248, 0.5)" : "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  🧬 Top Thermal Stress
+                </button>
               </div>
 
-              {/* Filter pills */}
-              <div style={{ display: "flex", gap: "3px", flexWrap: "wrap" }}>
-                {(["ALL", "EXTREME", "VERY HIGH", "HIGH"] as const).map((lvl) => (
-                  <button
-                    key={lvl}
-                    onClick={() => setFilterLevel(lvl)}
-                    style={{
-                      padding: "2px 7px",
-                      borderRadius: "4px",
-                      fontSize: "0.65rem",
-                      fontWeight: filterLevel === lvl ? 700 : 500,
-                      backgroundColor: filterLevel === lvl ? "rgba(56, 189, 248, 0.25)" : "transparent",
-                      color: filterLevel === lvl ? "#38bdf8" : "#94a3b8",
-                      border: filterLevel === lvl ? "1px solid rgba(56, 189, 248, 0.5)" : "1px solid transparent",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {lvl}
-                  </button>
-                ))}
-              </div>
+              <span style={{ fontSize: "0.65rem", color: "#64748b" }}>
+                {rankingMode === "priority" ? "Hazard + Exposure + Vuln" : "Hazard Score Only"}
+              </span>
             </div>
 
-            {/* Scrollable List */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxHeight: "290px", overflowY: "auto", paddingRight: "4px" }}>
-              {displayLocations.map((loc, idx) => {
-                const isSelected = selectedFeature.id === loc.id;
-                return (
-                  <div
-                    key={loc.id}
-                    onClick={() => setSelectedFeature(loc)}
-                    style={{
-                      padding: "0.55rem 0.75rem",
-                      borderRadius: "8px",
-                      background: isSelected ? "rgba(56, 189, 248, 0.15)" : "rgba(15, 23, 42, 0.5)",
-                      border: isSelected ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.05)",
-                      cursor: "pointer",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      transition: "all 0.15s ease",
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                        <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#64748b" }}>#{idx + 1}</span>
-                        <strong style={{ fontSize: "0.82rem", color: isSelected ? "#38bdf8" : "#f8fafc" }}>
-                          {loc.id} &bull; {loc.name}
+            {/* Ranking Mode 1: Response Priority Ranking */}
+            {rankingMode === "priority" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxHeight: "280px", overflowY: "auto", paddingRight: "4px" }}>
+                {topPriorityLocations.map((ctx, idx) => {
+                  const isSelected = selectedFeature.id === ctx.locationId;
+                  const matchingFeat = features.find((f) => f.id === ctx.locationId);
+                  return (
+                    <div
+                      key={ctx.locationId}
+                      onClick={() => matchingFeat && setSelectedFeature(matchingFeat)}
+                      style={{
+                        padding: "0.55rem 0.75rem",
+                        borderRadius: "8px",
+                        background: isSelected ? "rgba(225, 29, 72, 0.15)" : "rgba(15, 23, 42, 0.5)",
+                        border: isSelected ? `1.5px solid ${ctx.responsePriority.color}` : "1px solid rgba(255, 255, 255, 0.05)",
+                        cursor: "pointer",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                          <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#64748b" }}>#{idx + 1}</span>
+                          <strong style={{ fontSize: "0.82rem", color: isSelected ? "#fecdd3" : "#f8fafc" }}>
+                            {ctx.locationId} &bull; {ctx.wardName}
+                          </strong>
+                        </div>
+                        <div style={{ fontSize: "0.66rem", color: "#94a3b8", marginTop: "0.15rem" }}>
+                          Ward: <strong>{ctx.wardCode}</strong> &bull; Hazard: <strong style={{ color: ctx.hazard.riskColor }}>{ctx.hazard.thermalStressLevel}</strong> &bull; Expo: {ctx.exposure.level} &bull; Vuln: {ctx.vulnerability.level}
+                        </div>
+                      </div>
+
+                      <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.15rem" }}>
+                        <span
+                          style={{
+                            fontSize: "0.62rem",
+                            fontWeight: 800,
+                            padding: "1px 5px",
+                            borderRadius: "3px",
+                            backgroundColor: `${ctx.responsePriority.color}25`,
+                            color: ctx.responsePriority.color,
+                            border: `1px solid ${ctx.responsePriority.color}60`,
+                          }}
+                        >
+                          {ctx.responsePriority.level}
+                        </span>
+                        <strong style={{ fontSize: "0.82rem", color: ctx.responsePriority.color }}>
+                          {ctx.responsePriority.score}/100
                         </strong>
                       </div>
-                      <div style={{ fontSize: "0.68rem", color: "#94a3b8", marginTop: "0.1rem" }}>
-                        {loc.wardHint} &bull; Ta: {loc.temperature}°C &bull; RH: {loc.humidity}%
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Ranking Mode 2: Thermal Stress Only */}
+            {rankingMode === "thermal_stress" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", maxHeight: "280px", overflowY: "auto", paddingRight: "4px" }}>
+                {displayThermalLocations.map((loc, idx) => {
+                  const isSelected = selectedFeature.id === loc.id;
+                  return (
+                    <div
+                      key={loc.id}
+                      onClick={() => setSelectedFeature(loc)}
+                      style={{
+                        padding: "0.55rem 0.75rem",
+                        borderRadius: "8px",
+                        background: isSelected ? "rgba(56, 189, 248, 0.15)" : "rgba(15, 23, 42, 0.5)",
+                        border: isSelected ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.05)",
+                        cursor: "pointer",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                          <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#64748b" }}>#{idx + 1}</span>
+                          <strong style={{ fontSize: "0.82rem", color: isSelected ? "#38bdf8" : "#f8fafc" }}>
+                            {loc.id} &bull; {loc.name}
+                          </strong>
+                        </div>
+                        <div style={{ fontSize: "0.68rem", color: "#94a3b8", marginTop: "0.1rem" }}>
+                          {loc.wardHint} &bull; Ta: {loc.temperature}°C &bull; RH: {loc.humidity}%
+                        </div>
+                      </div>
+
+                      <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.15rem" }}>
+                        <span
+                          style={{
+                            fontSize: "0.64rem",
+                            fontWeight: 800,
+                            padding: "1px 5px",
+                            borderRadius: "3px",
+                            backgroundColor: `${loc.riskColor}25`,
+                            color: loc.riskColor,
+                            border: `1px solid ${loc.riskColor}60`,
+                          }}
+                        >
+                          {loc.riskLevel}
+                        </span>
+                        <strong style={{ fontSize: "0.85rem", color: loc.riskColor }}>
+                          {loc.thermalStressScore}/100
+                        </strong>
                       </div>
                     </div>
-
-                    <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.15rem" }}>
-                      <span
-                        style={{
-                          fontSize: "0.64rem",
-                          fontWeight: 800,
-                          padding: "1px 5px",
-                          borderRadius: "3px",
-                          backgroundColor: `${loc.riskColor}25`,
-                          color: loc.riskColor,
-                          border: `1px solid ${loc.riskColor}60`,
-                        }}
-                      >
-                        {loc.riskLevel}
-                      </span>
-                      <strong style={{ fontSize: "0.85rem", color: loc.riskColor }}>
-                        {loc.thermalStressScore}/100
-                      </strong>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
         </div>
@@ -497,7 +620,7 @@ export default function WardRiskMatrixView({
         </div>
 
         <p style={{ fontSize: "0.78rem", color: "#cbd5e1", margin: "0 0 1rem 0", lineHeight: 1.5 }}>
-          Air temperature alone is deceptive. The map clearly exposes why two Mumbai locations with approximately the same ambient temperature (35°C–36°C) face drastically divergent human biological risks due to ventilation blocking and humidity:
+          Air temperature alone is deceptive. The map clearly exposes why two Mumbai locations with approximately the same ambient temperature (35°C–36°C) face drastically divergent biological risks due to humidity and ventilation trapping:
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
@@ -594,7 +717,7 @@ export default function WardRiskMatrixView({
             Operational Pipeline Next Steps
           </span>
           <div style={{ fontSize: "0.85rem", color: "#f8fafc", fontWeight: 600 }}>
-            Spatial thermal risk matrix complete &rarr; Translate into 72-hour forecasting &amp; civic action alerts.
+            Hazard + Exposure + Vulnerability contextualized &rarr; Deploy targeted heat-health advisories &amp; early alerts.
           </div>
         </div>
 
@@ -613,7 +736,7 @@ export default function WardRiskMatrixView({
                 cursor: "pointer",
               }}
             >
-              Proceed to 4. Forecast &amp; Early Warning &rarr;
+              Proceed to 4. Forecast &rarr;
             </button>
           )}
 
