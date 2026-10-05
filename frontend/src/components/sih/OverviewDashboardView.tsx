@@ -733,6 +733,7 @@ export default function OverviewDashboardView({
               }}
             >
               {forecastDays.map((d, i) => {
+                const temp = d.weather.airTemperatureC;
                 const score = d.thermalStress.overallScore;
                 const level = d.thermalStress.overallLevel;
                 const color = getRiskColorCode(level);
@@ -744,7 +745,7 @@ export default function OverviewDashboardView({
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
-                      gap: "0.35rem",
+                      gap: "0.25rem",
                       padding: "0.4rem 0.2rem",
                     }}
                   >
@@ -764,7 +765,7 @@ export default function OverviewDashboardView({
                         alignItems: "center",
                         justifyContent: "center",
                         color: color,
-                        margin: "0.2rem 0",
+                        margin: "0.15rem 0",
                       }}
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
@@ -772,11 +773,25 @@ export default function OverviewDashboardView({
                         <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m14.14-14.14l-1.41 1.41" />
                       </svg>
                     </div>
-                    <strong style={{ fontSize: "1.15rem", fontWeight: 800, color: color }}>
-                      {score}
+                    <strong style={{ fontSize: "1.18rem", fontWeight: 800, color: "#0F172A", lineHeight: 1.15 }}>
+                      {temp}°C
                     </strong>
-                    <span style={{ fontSize: "0.68rem", fontWeight: 600, color: color }}>
+                    <span
+                      style={{
+                        fontSize: "0.64rem",
+                        fontWeight: 700,
+                        color: color,
+                        backgroundColor: `${color}15`,
+                        padding: "0.12rem 0.35rem",
+                        borderRadius: "4px",
+                        letterSpacing: "0.02em",
+                        marginTop: "0.1rem",
+                      }}
+                    >
                       {level === "VERY HIGH" ? "Very High" : level.charAt(0) + level.slice(1).toLowerCase()}
+                    </span>
+                    <span style={{ fontSize: "0.62rem", color: "#64748B", fontWeight: 600 }}>
+                      Risk {score}/100
                     </span>
                   </div>
                 );
@@ -804,7 +819,7 @@ export default function OverviewDashboardView({
               </svg>
             </div>
             <p style={{ margin: 0, fontSize: "0.74rem", color: "#334155", lineHeight: 1.35, fontWeight: 500 }}>
-              High heat stress projected across the 5-day horizon, with peak risk on {forecastSummary.peakRisk.peakDay.dayName} ({forecastSummary.peakRisk.peakScore}/100).
+              Forecast temperatures (33°C–37°C) across 5 days, with peak human heat risk on {forecastSummary.peakRisk.peakDay.dayName} ({forecastSummary.peakRisk.peakScore}/100, {forecastSummary.peakRisk.peakDay.thermalStress.overallLevel}).
             </p>
           </div>
         </div>

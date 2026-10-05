@@ -367,7 +367,7 @@ export default function Dashboard() {
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "var(--bg-primary)" }}>
-      {/* HeatWatch Clean Decision-First Header */}
+      {/* ClimateTwin Clean Decision-First Header */}
       <header
         style={{
           backgroundColor: "#FFFFFF",
@@ -410,7 +410,7 @@ export default function Dashboard() {
                   lineHeight: 1.1,
                 }}
               >
-                HeatWatch
+                ClimateTwin
               </span>
               <span
                 style={{
@@ -735,7 +735,7 @@ export default function Dashboard() {
 
       {/* Footer */}
       <footer style={{ padding: "1.25rem 2rem", backgroundColor: "var(--bg-card)", borderTop: "1px solid var(--border-subtle)", textAlign: "center", color: "var(--text-muted)", fontSize: "0.78rem" }}>
-        HeatWatch • Human Heat Risk &amp; Early Warning Platform (SIH 2026 • SIH26083) • Mumbai Metropolitan Region
+        ClimateTwin • Human Heat Risk &amp; Early Warning Platform (SIH 2026 • SIH26083) • Mumbai Metropolitan Region
       </footer>
     </div>
   );

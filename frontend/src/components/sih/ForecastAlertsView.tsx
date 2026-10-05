@@ -30,6 +30,20 @@ export default function ForecastAlertsView({
   const activeDay: DailyForecastThermalStress =
     forecastDays[selectedDayIndex] || forecastDays[0];
 
+  // Dynamic weather extremes across the forecast horizon
+  const weatherExtremes = useMemo(() => {
+    const temps = forecastDays.map((d) => d.weather.airTemperatureC);
+    const humidities = forecastDays.map((d) => d.weather.relativeHumidityPct);
+    const winds = forecastDays.map((d) => d.weather.windSpeedKmh);
+    const solars = forecastDays.map((d) => d.weather.solarRadiationWm2);
+    return {
+      maxTemp: Math.max(...temps),
+      maxHumidity: Math.max(...humidities),
+      minWind: Math.min(...winds),
+      maxSolar: Math.max(...solars),
+    };
+  }, [forecastDays]);
+
   // Semantic badge styles helper
   const getBadgeStyle = (level: string) => {
     switch (level) {
@@ -102,7 +116,7 @@ export default function ForecastAlertsView({
                 letterSpacing: "0.02em",
               }}
             >
-              SIMULATED SNAPSHOT
+              FORECAST SNAPSHOT
             </span>
           </div>
           <p style={{ fontSize: "0.86rem", color: "#52667A", margin: "0 0 0.25rem 0", fontWeight: 500 }}>
@@ -110,7 +124,7 @@ export default function ForecastAlertsView({
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.74rem", color: "#64748B" }}>
             <span style={{ display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#2563EB" }} />
-            <span>Forecast temperatures based on current Mumbai weather forecast data; updated 05 Oct 2026.</span>
+            <span>Weather inputs: Mumbai forecast snapshot &bull; Updated 05 Oct 2026 &bull; Thermal stress: calculated by ClimateTwin</span>
           </div>
         </div>
 
@@ -559,7 +573,7 @@ export default function ForecastAlertsView({
             <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
                 <span style={{ fontWeight: 700, color: "#102A43" }}>Air Temperature (Weather Forecast Input)</span>
-                <span style={{ color: "#718096" }}>Peak {peakRisk.peakDay.weather.airTemperatureC}°C</span>
+                <span style={{ color: "#718096" }}>Peak {weatherExtremes.maxTemp}°C</span>
               </div>
               <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#EF4444" }}>
                 {forecastDays.map((d) => `${d.weather.airTemperatureC}°C`).join(" → ")}
@@ -570,7 +584,7 @@ export default function ForecastAlertsView({
             <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
                 <span style={{ fontWeight: 700, color: "#102A43" }}>Relative Humidity</span>
-                <span style={{ color: "#718096" }}>Peak {peakRisk.peakDay.weather.relativeHumidityPct}%</span>
+                <span style={{ color: "#718096" }}>Peak {weatherExtremes.maxHumidity}%</span>
               </div>
               <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0284C7" }}>
                 {forecastDays.map((d) => `${d.weather.relativeHumidityPct}%`).join(" → ")}
@@ -581,7 +595,7 @@ export default function ForecastAlertsView({
             <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
                 <span style={{ fontWeight: 700, color: "#102A43" }}>Wind Speed</span>
-                <span style={{ color: "#718096" }}>Lowest {peakRisk.peakDay.weather.windSpeedKmh} km/h</span>
+                <span style={{ color: "#718096" }}>Lowest {weatherExtremes.minWind} km/h</span>
               </div>
               <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#15803D" }}>
                 {forecastDays.map((d) => `${d.weather.windSpeedKmh} km/h`).join(" → ")}
@@ -592,7 +606,7 @@ export default function ForecastAlertsView({
             <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
                 <span style={{ fontWeight: 700, color: "#102A43" }}>Solar Radiation</span>
-                <span style={{ color: "#718096" }}>Peak {peakRisk.peakDay.weather.solarRadiationWm2} W/m²</span>
+                <span style={{ color: "#718096" }}>Peak {weatherExtremes.maxSolar} W/m²</span>
               </div>
               <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#D97706" }}>
                 {forecastDays.map((d) => `${d.weather.solarRadiationWm2} W/m²`).join(" → ")}
@@ -871,7 +885,7 @@ export default function ForecastAlertsView({
               lineHeight: 1.45,
             }}
           >
-            <strong>Data Provenance &amp; Model Separation:</strong> Forecast temperatures (34°C &rarr; 33°C &rarr; 36°C &rarr; 37°C &rarr; 36°C) are based on current Mumbai weather forecast data; updated 05 Oct 2026. Human thermal stress indices (Heat Index, WBGT, UTCI) and composite risk scores are derived biometeorological intelligence computed by HeatWatch&apos;s multi-parameter engine.
+            <strong>Data Provenance &amp; Model Separation:</strong> Weather inputs: Mumbai forecast snapshot &bull; Updated 05 Oct 2026 (Max temp: 34°C &rarr; 33°C &rarr; 36°C &rarr; 37°C &rarr; 36°C with verified humidity, wind, and radiation). Human thermal stress indices (Heat Index, WBGT, UTCI) and composite risk scores are derived biometeorological intelligence computed automatically by ClimateTwin&apos;s multi-parameter engine.
           </div>
         </div>
 

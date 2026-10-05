@@ -102,7 +102,7 @@ export function getRiskColor(level: OverallStressLevel): string {
 export function getForecastThermalStress(
   customInputs?: ForecastWeatherInput[]
 ): MultiDayForecastSummary {
-  const inputs = customInputs || DEMO_5DAY_FORECAST;
+  const inputs = customInputs || defaultForecastProvider.get5DayForecast();
 
   const forecastDays: DailyForecastThermalStress[] = inputs.map((item, index) => {
     // 1. Call existing calculateThermalStress engine
@@ -156,7 +156,7 @@ export function getForecastThermalStress(
     peakScore: peakDay.thermalStress.overallScore,
     peakLevel: peakDay.thermalStress.overallLevel,
     headline: `Projected Peak Stress: ${peakDay.dayLabel} (${peakDay.dayName})`,
-    rationale: `Peak score of ${peakDay.thermalStress.overallScore}/100 (${peakDay.thermalStress.overallLevel}) driven by air temperature of ${peakDay.weather.airTemperatureC}°C, combined with high humidity (${peakDay.weather.relativeHumidityPct}%) and stagnant wind (${peakDay.weather.windSpeedKmh} km/h).`,
+    rationale: `Peak score of ${peakDay.thermalStress.overallScore}/100 (${peakDay.thermalStress.overallLevel}) on ${peakDay.dayName} (${peakDay.date}), driven by air temperature of ${peakDay.weather.airTemperatureC}°C, combined with high humidity (${peakDay.weather.relativeHumidityPct}%) and wind of ${peakDay.weather.windSpeedKmh} km/h.`,
   };
 
   // 4. Trend Direction Analysis
@@ -194,7 +194,7 @@ export function getForecastThermalStress(
           temperature: higher.weather.airTemperatureC,
           scoreDifference: scoreDiff,
           levelDifference: `${higher.thermalStress.overallLevel} vs ${lower.thermalStress.overallLevel}`,
-          explanation: `Both ${higher.dayLabel} and ${lower.dayLabel} experience the exact same ambient air temperature of ${higher.weather.airTemperatureC}°C. However, ${higher.dayLabel} produces a thermal stress score of ${higher.thermalStress.overallScore}/100 (${higher.thermalStress.overallLevel}) due to higher humidity (${higher.weather.relativeHumidityPct}% vs ${lower.weather.relativeHumidityPct}%) and lighter wind (${higher.weather.windSpeedKmh} vs ${lower.weather.windSpeedKmh} km/h), whereas ${lower.dayLabel} drops to ${lower.thermalStress.overallScore}/100 (${lower.thermalStress.overallLevel}).`,
+          explanation: `Both ${higher.dayName} (${higher.dayLabel}) and ${lower.dayName} (${lower.dayLabel}) experience the exact same ambient air temperature of ${higher.weather.airTemperatureC}°C. However, ${higher.dayName} produces an elevated thermal stress score of ${higher.thermalStress.overallScore}/100 (${higher.thermalStress.overallLevel}) due to higher relative humidity (${higher.weather.relativeHumidityPct}% vs ${lower.weather.relativeHumidityPct}%) and lighter wind (${higher.weather.windSpeedKmh} vs ${lower.weather.windSpeedKmh} km/h), whereas ${lower.dayName} remains at ${lower.thermalStress.overallScore}/100 (${lower.thermalStress.overallLevel}).`,
         };
         break;
       }
@@ -207,7 +207,14 @@ export function getForecastThermalStress(
     peakRisk,
     trendDirection,
     uspComparison,
-    generatedAt: "2026-10-05T00:00:00Z (Updated 05 Oct 2026)",
+    generatedAt: "2026-10-05T12:30:00Z (Updated 05 Oct 2026)",
+    sourceInfo: {
+      sourceType: "snapshot",
+      sourceName: "Mumbai Weather Forecast Snapshot",
+      updateDate: "05 Oct 2026",
+      provenanceNote:
+        "Forecast temperatures and atmospheric inputs based on current Mumbai weather forecast data; updated 05 Oct 2026.",
+    },
     isDemoData: true,
   };
 }

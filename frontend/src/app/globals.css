@@ -21,7 +21,7 @@
   --border-default: #DCE5ED;
   --border-subtle: #E8EEF3;
 
-  /* 4. Primary Brand Accent (HeatWatch Orange) */
+  /* 4. Primary Brand Accent (ClimateTwin Orange) */
   --accent-primary: #F97316;
   --accent-primary-hover: #EA580C;
   --accent-primary-light: #FFF1E8;
@@ -622,7 +622,7 @@ body {
 }
 
 /* ==========================================================================
-   10. Reusable HeatWatch UI Components (Cards, Buttons, Badges)
+   10. Reusable ClimateTwin UI Components (Cards, Buttons, Badges)
    ========================================================================== */
 
 /* Card System */

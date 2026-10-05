@@ -494,7 +494,7 @@ export default function EarlyWarningAlertsView({
               {activeSelectedAlert.vulnerabilityAwareSummary}
             </p>
             <div style={{ fontSize: "0.7rem", color: "#64748B", marginTop: "0.4rem", fontStyle: "italic" }}>
-              Notice: This is a HeatWatch prototype alert generated from simulated weather inputs and calculated biometeorological stress. It is not an official government decree.
+              Notice: This is a ClimateTwin prototype alert generated from simulated weather inputs and calculated biometeorological stress. It is not an official government decree.
             </div>
           </div>
         </div>
@@ -661,7 +661,7 @@ export default function EarlyWarningAlertsView({
                 lineHeight: 1.4,
               }}
             >
-              These conditions combine to produce an overall thermal stress score of <strong>{activeSelectedAlert.thermalStress.score} / 100</strong>, surpassing the HeatWatch prototype alert trigger threshold of <strong>{HEAT_ALERT_SCORE_THRESHOLD} / 100</strong>.
+              These conditions combine to produce an overall thermal stress score of <strong>{activeSelectedAlert.thermalStress.score} / 100</strong>, surpassing the ClimateTwin prototype alert trigger threshold of <strong>{HEAT_ALERT_SCORE_THRESHOLD} / 100</strong>.
             </div>
           </div>
         </div>
@@ -1045,10 +1045,10 @@ export default function EarlyWarningAlertsView({
         }}
       >
         <h3 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#102A43", margin: "0 0 0.35rem 0" }}>
-          How HeatWatch Determines Heat Alerts
+          How ClimateTwin Determines Heat Alerts
         </h3>
         <p style={{ fontSize: "0.8rem", color: "#52667A", lineHeight: 1.55, margin: 0 }}>
-          HeatWatch evaluates multi-variable biometeorological conditions (air temperature, relative humidity, wind velocity, and solar radiation) using a physiological thermal stress engine. When the resulting overall thermal stress score meets or exceeds the <strong>HeatWatch prototype alert threshold ({HEAT_ALERT_SCORE_THRESHOLD} / 100)</strong>, or reaches <em>Very High</em> or <em>Extreme</em> stress levels, an alert is automatically staged across monitored ward clusters.
+          ClimateTwin evaluates multi-variable biometeorological conditions (air temperature, relative humidity, wind velocity, and solar radiation) using a physiological thermal stress engine. When the resulting overall thermal stress score meets or exceeds the <strong>ClimateTwin prototype alert threshold ({HEAT_ALERT_SCORE_THRESHOLD} / 100)</strong>, or reaches <em>Very High</em> or <em>Extreme</em> stress levels, an alert is automatically staged across monitored ward clusters.
         </p>
         <div style={{ fontSize: "0.72rem", color: "#718096", marginTop: "0.5rem" }}>
           Note: This threshold represents an operational prototype setting for decision support demonstration. In full municipal deployment, trigger thresholds will be calibrated to IMD and NDMA guidelines.
@@ -1102,7 +1102,7 @@ export default function EarlyWarningAlertsView({
         </div>
 
         <div style={{ fontSize: "0.7rem", color: "#718096", marginTop: "0.3rem" }}>
-          The HeatWatch pipeline operates as: <strong>Simulated Weather Inputs &rarr; Real Biometeorological Calculations &rarr; Prototype Alert Prioritization</strong>. No artificial or fake official government agency claims are made.
+          The ClimateTwin pipeline operates as: <strong>Simulated Weather Inputs &rarr; Real Biometeorological Calculations &rarr; Prototype Alert Prioritization</strong>. No artificial or fake official government agency claims are made.
         </div>
       </div>
     </div>

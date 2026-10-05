@@ -396,7 +396,7 @@ export default function ScienceIntelligenceView({
               lineHeight: 1.45,
             }}
           >
-            Explore the Earth observation, environmental modelling and explainable AI behind HeatWatch.
+            Explore the Earth observation, environmental modelling and explainable AI behind ClimateTwin.
           </p>
           <div style={{ fontSize: "0.72rem", color: "#64748B", marginTop: "0.35rem" }}>
             Scientific Pipeline: <strong>Satellite EO &rarr; Feature Extraction &rarr; XGBoost Model &rarr; Spatial CV &rarr; TreeSHAP &rarr; Scenario Lab</strong>
@@ -571,7 +571,7 @@ export default function ScienceIntelligenceView({
               End-to-End Scientific Architecture
             </h2>
             <p style={{ fontSize: "0.8rem", color: "#64748B", margin: "0 0 1rem 0" }}>
-              How HeatWatch bridges satellite radiometry, spatial machine learning, and biometeorological human thermal stress.
+              How ClimateTwin bridges satellite radiometry, spatial machine learning, and biometeorological human thermal stress.
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.6rem" }}>
@@ -1402,7 +1402,7 @@ export default function ScienceIntelligenceView({
             Scenario Intelligence &bull; Urban Cooling Sensitivity
           </h2>
           <p style={{ fontSize: "0.8rem", color: "#64748B", margin: 0 }}>
-            How HeatWatch evaluates hypothetical physical interventions using the calibrated XGBoost urban twin.
+            How ClimateTwin evaluates hypothetical physical interventions using the calibrated XGBoost urban twin.
           </p>
         </div>
 
@@ -1470,7 +1470,7 @@ export default function ScienceIntelligenceView({
             Data &amp; Model Provenance
           </h2>
           <p style={{ fontSize: "0.8rem", color: "#64748B", margin: 0 }}>
-            Clear classification of live, calculated, simulated, and modelled components across HeatWatch.
+            Clear classification of live, calculated, simulated, and modelled components across ClimateTwin.
           </p>
         </div>
 
@@ -1621,7 +1621,7 @@ export default function ScienceIntelligenceView({
           CONCEPTUAL COHESION
         </span>
         <h3 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#0F172A", margin: 0 }}>
-          HeatWatch Information Architecture
+          ClimateTwin Information Architecture
         </h3>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0.5rem", fontSize: "0.74rem" }}>
