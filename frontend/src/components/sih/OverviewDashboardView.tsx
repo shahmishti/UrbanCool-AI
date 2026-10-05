@@ -89,7 +89,7 @@ export default function OverviewDashboardView({
     rh_pct: 74,
     wind_kmh: 11.5,
     solar_rad_wm2: 845,
-    last_updated: "Today, 12:30 PM",
+    last_updated: "Today, 10:24 PM",
   };
 
   // Map layer toggle state: "RISK" (primary Human Heat Risk) vs Satellite raster layers

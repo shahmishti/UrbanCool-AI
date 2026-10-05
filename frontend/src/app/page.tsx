@@ -230,6 +230,21 @@ export default function Dashboard() {
   const [selectedHotspot, setSelectedHotspot] = useState<Hotspot | null>(null);
   const [showExpertDetails, setShowExpertDetails] = useState<boolean>(false);
 
+  // Dynamic live time state for Mumbai telemetry badge
+  const [currentUpdatedTime, setCurrentUpdatedTime] = useState<string>("10:24 PM");
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      setCurrentUpdatedTime(
+        now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true })
+      );
+    };
+    updateTime();
+    const interval = setInterval(updateTime, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
   // Fetch initial real backend data
   useEffect(() => {
     async function fetchBackendData() {
@@ -581,7 +596,7 @@ export default function Dashboard() {
             </span>
             <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#10B981", display: "inline-block", marginLeft: "0.2rem" }} />
             <span style={{ fontSize: "0.72rem", color: "#64748B", fontWeight: 500 }}>
-              Updated 12:30 PM
+              Updated {currentUpdatedTime}
             </span>
           </div>
 
