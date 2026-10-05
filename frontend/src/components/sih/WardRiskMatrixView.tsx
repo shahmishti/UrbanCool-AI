@@ -11,7 +11,6 @@ import {
 import { DEMO_HEAT_RISK_GRID } from "@/services/risk-map/demo-weather-data";
 import {
   buildLocationHeatRiskContext,
-  getHighestPriorityAreas,
 } from "@/services/vulnerability/vulnerability-service";
 import type {
   LocationHeatRiskContext,
@@ -34,7 +33,6 @@ export default function WardRiskMatrixView({
   onNavigateToMitigation,
   onNavigateToForecast,
   onNavigateToVulnerability,
-  onNavigateToScenario: _onNavigateToScenario,
   hotspotData,
 }: WardRiskMatrixProps) {
   // 1. Calculate spatial thermal stress for all locations deterministically
@@ -830,6 +828,33 @@ export default function WardRiskMatrixView({
           </div>
 
           <div style={{ display: "flex", gap: "0.65rem", flexWrap: "wrap" }}>
+            {onNavigateToForecast && (
+              <button
+                onClick={onNavigateToForecast}
+                style={{
+                  flex: 1,
+                  padding: "0.55rem 0.85rem",
+                  borderRadius: "8px",
+                  backgroundColor: "#F8FAFC",
+                  border: "1px solid #DCE5ED",
+                  color: "#102A43",
+                  fontSize: "0.78rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                  whiteSpace: "nowrap",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = "#F1F5F9";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = "#F8FAFC";
+                }}
+              >
+                5-Day Forecast &rarr;
+              </button>
+            )}
+
             {onNavigateToVulnerability && (
               <button
                 onClick={onNavigateToVulnerability}
@@ -853,7 +878,7 @@ export default function WardRiskMatrixView({
                   e.currentTarget.style.backgroundColor = "#F8FAFC";
                 }}
               >
-                View People at Risk &rarr;
+                People at Risk &rarr;
               </button>
             )}
 
@@ -880,7 +905,7 @@ export default function WardRiskMatrixView({
                   e.currentTarget.style.backgroundColor = "#FFF7ED";
                 }}
               >
-                View Actions &rarr;
+                Actions &rarr;
               </button>
             )}
           </div>

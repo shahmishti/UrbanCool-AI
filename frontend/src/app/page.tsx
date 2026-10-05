@@ -658,6 +658,7 @@ export default function Dashboard() {
             hotspotData={hotspotData}
             onNavigateToForecast={() => setActiveTab("forecast")}
             onNavigateToMitigation={() => setActiveTab("mitigation")}
+            onNavigateToVulnerability={() => setActiveTab("vulnerability")}
             onNavigateToScenario={(interventionId, cellId) => {
               setActiveTab("mitigation");
               setMitigationSubTab("scenario");
