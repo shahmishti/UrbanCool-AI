@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from "react";
 import {
   generateEarlyWarnings,
-  MockAlertNotificationProvider,
   HEAT_ALERT_SCORE_THRESHOLD,
 } from "@/services/alerts/alert-service";
 import type { HeatAlertRecord } from "@/services/alerts/alert-types";
@@ -11,6 +10,7 @@ import type { HeatAlertRecord } from "@/services/alerts/alert-types";
 interface AlertsViewProps {
   onNavigateToRiskMap?: () => void;
   onNavigateToForecast?: () => void;
+  onNavigateToVulnerability?: () => void;
   onNavigateToIntelligence?: () => void;
   onNavigateToMitigation?: () => void;
 }
@@ -18,7 +18,7 @@ interface AlertsViewProps {
 export default function EarlyWarningAlertsView({
   onNavigateToRiskMap,
   onNavigateToForecast,
-  onNavigateToIntelligence,
+  onNavigateToVulnerability,
   onNavigateToMitigation,
 }: AlertsViewProps) {
   // Generate alerts deterministically from forecast + vulnerability services
@@ -28,690 +28,1081 @@ export default function EarlyWarningAlertsView({
 
   const { activeAlerts, upcomingAlerts, pastAlerts, peakWarning } = dashboardData;
 
-  const [activeTabFilter, setActiveTabFilter] = useState<"active" | "upcoming" | "history">("active");
+  // Selected alert state (defaults to active alert, or next upcoming alert)
   const [selectedAlertId, setSelectedAlertId] = useState<string>(
     activeAlerts[0]?.id || upcomingAlerts[0]?.id || ""
   );
 
-  // Simulated notification dispatch state
-  const notificationProvider = useMemo(() => new MockAlertNotificationProvider(), []);
-  const channels = useMemo(() => notificationProvider.getAvailableChannels(), [notificationProvider]);
-  const [selectedChannel, setSelectedChannel] = useState<string>("cap_broadcast");
-  const [dispatchResult, setDispatchResult] = useState<string | null>(null);
-  const [isDispatching, setIsDispatching] = useState<boolean>(false);
+  // All available current cycle alerts (active + upcoming)
+  const allCurrentAlerts: HeatAlertRecord[] = useMemo(() => {
+    return [...activeAlerts, ...upcomingAlerts];
+  }, [activeAlerts, upcomingAlerts]);
 
-  // Active display list
-  const currentAlertList: HeatAlertRecord[] = useMemo(() => {
-    if (activeTabFilter === "active") return activeAlerts;
-    if (activeTabFilter === "upcoming") return upcomingAlerts;
-    return pastAlerts;
-  }, [activeTabFilter, activeAlerts, upcomingAlerts, pastAlerts]);
-
-  const activeSelectedAlert = useMemo(() => {
+  const activeSelectedAlert: HeatAlertRecord | undefined = useMemo(() => {
     return (
-      currentAlertList.find((a) => a.id === selectedAlertId) ||
-      currentAlertList[0] ||
-      activeAlerts[0]
+      allCurrentAlerts.find((a) => a.id === selectedAlertId) ||
+      pastAlerts.find((a) => a.id === selectedAlertId) ||
+      activeAlerts[0] ||
+      upcomingAlerts[0]
     );
-  }, [currentAlertList, selectedAlertId, activeAlerts]);
+  }, [allCurrentAlerts, pastAlerts, selectedAlertId, activeAlerts, upcomingAlerts]);
 
-  // Handle simulation dispatch
-  const handleSimulateDispatch = async (alert: HeatAlertRecord) => {
-    setIsDispatching(true);
-    setDispatchResult(null);
-
-    const res = await notificationProvider.simulateDispatch({
-      alertId: alert.id,
-      recipientGroup: "Ward Citizens & Outdoor Laborers",
-      messageText: `${alert.headline}: Thermal stress score ${alert.thermalStress.score}/100. ${alert.recommendedActions[0]}`,
-      targetWards: [alert.affectedLocation.wardCode],
-      timestamp: new Date().toISOString(),
-    });
-
-    setIsDispatching(false);
-    setDispatchResult(res.message);
-  };
-
-  const getSeverityColor = (sev: string) => {
-    switch (sev) {
+  // Color helper based on alert severity
+  const getSeverityStyle = (severity: string) => {
+    switch (severity) {
       case "EXTREME":
-        return "#dc2626"; // Red
+        return {
+          color: "#EF4444",
+          bgColor: "#FEF2F2",
+          borderColor: "#FECACA",
+          badgeBg: "#FEE2E2",
+        };
       case "VERY HIGH":
-        return "#ea580c"; // Orange
+        return {
+          color: "#EA580C",
+          bgColor: "#FFF7ED",
+          borderColor: "#FFEDD5",
+          badgeBg: "#FFEDD5",
+        };
       case "HIGH":
-        return "#d97706"; // Amber
+        return {
+          color: "#D97706",
+          bgColor: "#FFFBEB",
+          borderColor: "#FDE68A",
+          badgeBg: "#FEF3C7",
+        };
       case "MODERATE":
-        return "#ca8a04"; // Yellow
+        return {
+          color: "#CA8A04",
+          bgColor: "#FEFCE8",
+          borderColor: "#FEF08A",
+          badgeBg: "#FEF9C3",
+        };
       default:
-        return "#6b7280";
+        return {
+          color: "#16A34A",
+          bgColor: "#F0FDF4",
+          borderColor: "#BBF7D0",
+          badgeBg: "#DCFCE7",
+        };
     }
   };
 
+  const selectedSeverityStyle = getSeverityStyle(activeSelectedAlert?.severity || "EXTREME");
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-      {/* ─── 1. Header & Scientific Provenance ───────────────────────────────── */}
+      {/* ──────────────────────────────────────────────────────────────────────────
+          PAGE HEADER & DATA HONESTY
+      ────────────────────────────────────────────────────────────────────────── */}
       <div
         style={{
-          background: "linear-gradient(135deg, rgba(220, 38, 38, 0.18) 0%, rgba(15, 23, 42, 0.95) 100%)",
-          border: "1px solid rgba(220, 38, 38, 0.35)",
-          borderRadius: "12px",
-          padding: "1.25rem 1.75rem",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "1rem",
-        }}
-      >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.35rem", flexWrap: "wrap" }}>
-            <span
-              style={{
-                fontSize: "0.72rem",
-                fontWeight: 800,
-                color: "#fca5a5",
-                backgroundColor: "rgba(220, 38, 38, 0.25)",
-                padding: "0.2rem 0.6rem",
-                borderRadius: "9999px",
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-              }}
-            >
-              Step 6 of SIH26083 Pipeline
-            </span>
-            <span
-              style={{
-                fontSize: "0.68rem",
-                padding: "0.2rem 0.6rem",
-                borderRadius: "4px",
-                backgroundColor: "rgba(239, 68, 68, 0.15)",
-                color: "#f87171",
-                border: "1px solid rgba(239, 68, 68, 0.3)",
-                fontWeight: 800,
-                letterSpacing: "0.04em",
-              }}
-            >
-              SIMULATED FORECAST &amp; DEMOGRAPHIC DATA • DEMO
-            </span>
-          </div>
-
-          <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#f8fafc", margin: 0 }}>
-            Early Warning Alerts &amp; Heat Action Plan (HAP) Console
-          </h2>
-          <p style={{ fontSize: "0.82rem", color: "#cbd5e1", margin: "0.35rem 0 0 0", maxWidth: "820px" }}>
-            Automated threshold trigger system detecting when forecast human thermal stress reaches dangerous levels
-            (Score &ge; {HEAT_ALERT_SCORE_THRESHOLD}/100) to synthesize actionable municipal advisories.
-          </p>
-          <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginTop: "0.35rem", fontStyle: "italic" }}>
-            Prototype alert thresholds are for demonstration only. Production deployment should use validated operational thresholds and official NWP/observational data.
-          </div>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.35rem" }}>
-          <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-            Trigger Rule: <strong style={{ color: "#f87171" }}>Thermal Stress &ge; {HEAT_ALERT_SCORE_THRESHOLD} / 100</strong>
-          </div>
-          <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
-            Engine: <strong style={{ color: "#38bdf8" }}>Forecast + Vulnerability Service Pipeline</strong>
-          </div>
-        </div>
-      </div>
-
-      {/* ─── 2. Prominent Peak Warning Period Banner ────────────────────────── */}
-      {peakWarning && (
-        <div
-          style={{
-            background: "linear-gradient(135deg, rgba(220, 38, 38, 0.22) 0%, rgba(15, 23, 42, 0.9) 100%)",
-            borderRadius: "12px",
-            border: "1.5px solid #dc2626",
-            padding: "1.25rem 1.5rem",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "1.25rem",
-            boxShadow: "0 4px 20px rgba(220, 38, 38, 0.25)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem" }}>
-            <div
-              style={{
-                width: "48px",
-                height: "48px",
-                borderRadius: "10px",
-                backgroundColor: "rgba(220, 38, 38, 0.25)",
-                border: "1px solid #dc2626",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "1.5rem",
-                flexShrink: 0,
-              }}
-            >
-              🚨
-            </div>
-            <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.25rem" }}>
-                <span style={{ fontSize: "0.72rem", fontWeight: 800, color: "#fca5a5", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                  NEXT PEAK HEAT-STRESS PERIOD
-                </span>
-                <span
-                  style={{
-                    fontSize: "0.68rem",
-                    padding: "1px 6px",
-                    borderRadius: "3px",
-                    backgroundColor: "#dc2626",
-                    color: "#ffffff",
-                    fontWeight: 800,
-                  }}
-                >
-                  {peakWarning.severity} SEVERITY
-                </span>
-              </div>
-              <h3 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#f8fafc", margin: "0 0 0.35rem 0" }}>
-                {peakWarning.headline} &bull; {peakWarning.peakAlert.affectedLocation.name} ({peakWarning.peakAlert.affectedLocation.wardCode})
-              </h3>
-              <p style={{ fontSize: "0.82rem", color: "#cbd5e1", margin: 0, maxWidth: "780px", lineHeight: "1.5" }}>
-                {peakWarning.rationale}
-              </p>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
-            <div
-              style={{
-                background: "rgba(15, 23, 42, 0.8)",
-                padding: "0.75rem 1.25rem",
-                borderRadius: "10px",
-                border: "1px solid rgba(220, 38, 38, 0.4)",
-                textAlign: "center",
-                minWidth: "150px",
-              }}
-            >
-              <div style={{ fontSize: "0.68rem", color: "#9ca3af", textTransform: "uppercase" }}>Peak Stress Score</div>
-              <div style={{ fontSize: "1.8rem", fontWeight: 900, color: "#f87171", lineHeight: 1.1, margin: "0.2rem 0" }}>
-                {peakWarning.score} <span style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: 500 }}>/ 100</span>
-              </div>
-              <div style={{ fontSize: "0.68rem", color: "#cbd5e1" }}>
-                HI: {peakWarning.peakAlert.thermalStress.heatIndexC}°C &bull; sWBGT: {peakWarning.peakAlert.thermalStress.wbgtC}°C
-              </div>
-            </div>
-
-            {onNavigateToRiskMap && (
-              <button
-                onClick={onNavigateToRiskMap}
-                style={{
-                  background: "rgba(220, 38, 38, 0.25)",
-                  border: "1px solid #dc2626",
-                  color: "#fca5a5",
-                  padding: "0.6rem 1rem",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontSize: "0.78rem",
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                View Affected Area on Map →
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ─── 3. Alert Status Tabs & Alert List Split ────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: "1.5rem" }}>
-        
-        {/* Left Column: Tabbed Alerts List */}
-        <div
-          style={{
-            background: "rgba(17, 24, 39, 0.85)",
-            borderRadius: "12px",
-            border: "1px solid rgba(255, 255, 255, 0.1)",
-            padding: "1.25rem",
-            display: "flex",
-            flexDirection: "column",
-            gap: "0.85rem",
-          }}
-        >
-          {/* Tab Filter Header */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-            <div style={{ display: "flex", gap: "4px", background: "rgba(15, 23, 42, 0.8)", padding: "3px", borderRadius: "6px" }}>
-              <button
-                onClick={() => setActiveTabFilter("active")}
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: "4px",
-                  fontSize: "0.72rem",
-                  fontWeight: activeTabFilter === "active" ? 800 : 500,
-                  backgroundColor: activeTabFilter === "active" ? "rgba(220, 38, 38, 0.25)" : "transparent",
-                  color: activeTabFilter === "active" ? "#fca5a5" : "#94a3b8",
-                  border: activeTabFilter === "active" ? "1px solid rgba(220, 38, 38, 0.5)" : "none",
-                  cursor: "pointer",
-                }}
-              >
-                🔴 Active Alerts ({activeAlerts.length})
-              </button>
-              <button
-                onClick={() => setActiveTabFilter("upcoming")}
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: "4px",
-                  fontSize: "0.72rem",
-                  fontWeight: activeTabFilter === "upcoming" ? 800 : 500,
-                  backgroundColor: activeTabFilter === "upcoming" ? "rgba(59, 130, 246, 0.25)" : "transparent",
-                  color: activeTabFilter === "upcoming" ? "#93c5fd" : "#94a3b8",
-                  border: activeTabFilter === "upcoming" ? "1px solid rgba(59, 130, 246, 0.5)" : "none",
-                  cursor: "pointer",
-                }}
-              >
-                ⏳ Upcoming Forecast Alerts ({upcomingAlerts.length})
-              </button>
-              <button
-                onClick={() => setActiveTabFilter("history")}
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: "4px",
-                  fontSize: "0.72rem",
-                  fontWeight: activeTabFilter === "history" ? 800 : 500,
-                  backgroundColor: activeTabFilter === "history" ? "rgba(107, 114, 128, 0.25)" : "transparent",
-                  color: activeTabFilter === "history" ? "#e2e8f0" : "#94a3b8",
-                  border: activeTabFilter === "history" ? "1px solid rgba(107, 114, 128, 0.5)" : "none",
-                  cursor: "pointer",
-                }}
-              >
-                📜 Recent History ({pastAlerts.length})
-              </button>
-            </div>
-
-            <span style={{ fontSize: "0.68rem", color: "#64748b" }}>
-              Prototype Rule: Score &ge; {HEAT_ALERT_SCORE_THRESHOLD}
-            </span>
-          </div>
-
-          {/* Alert Cards Container */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem", maxHeight: "560px", overflowY: "auto", paddingRight: "4px" }}>
-            {currentAlertList.length === 0 ? (
-              <div style={{ textAlign: "center", padding: "2rem", color: "#94a3b8", fontSize: "0.8rem" }}>
-                No alerts matching the selected filter.
-              </div>
-            ) : (
-              currentAlertList.map((alert) => {
-                const isSelected = alert.id === activeSelectedAlert?.id;
-                const color = getSeverityColor(alert.severity);
-
-                return (
-                  <div
-                    key={alert.id}
-                    onClick={() => setSelectedAlertId(alert.id)}
-                    style={{
-                      background: isSelected ? "rgba(30, 41, 59, 0.95)" : "rgba(15, 23, 42, 0.6)",
-                      border: isSelected ? `2px solid ${color}` : "1px solid rgba(255, 255, 255, 0.08)",
-                      borderRadius: "10px",
-                      padding: "1rem",
-                      cursor: "pointer",
-                      transition: "all 0.15s ease",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.5rem",
-                    }}
-                  >
-                    {/* Header: Severity & Status Badges */}
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                        <span
-                          style={{
-                            fontSize: "0.65rem",
-                            fontWeight: 800,
-                            padding: "2px 6px",
-                            borderRadius: "4px",
-                            backgroundColor: `${color}25`,
-                            color: color,
-                            border: `1px solid ${color}60`,
-                            textTransform: "uppercase",
-                          }}
-                        >
-                          {alert.severity}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: "0.62rem",
-                            fontWeight: 700,
-                            padding: "2px 6px",
-                            borderRadius: "4px",
-                            backgroundColor: alert.status === "ACTIVE" ? "rgba(52, 211, 153, 0.2)" : "rgba(59, 130, 246, 0.2)",
-                            color: alert.status === "ACTIVE" ? "#34d399" : "#60a5fa",
-                          }}
-                        >
-                          {alert.status}
-                        </span>
-                      </div>
-                      <span style={{ fontSize: "0.68rem", color: "#94a3b8" }}>{alert.forecastDate}</span>
-                    </div>
-
-                    {/* Headline & Ward */}
-                    <div>
-                      <div style={{ fontSize: "0.88rem", fontWeight: 800, color: "#f8fafc" }}>
-                        {alert.affectedLocation.name}
-                      </div>
-                      <div style={{ fontSize: "0.7rem", color: "#38bdf8" }}>
-                        Ward: {alert.affectedLocation.wardCode} &bull; {alert.expectedPeriod}
-                      </div>
-                    </div>
-
-                    {/* Metrics Row */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.4rem", fontSize: "0.72rem", background: "rgba(15, 23, 42, 0.7)", padding: "0.45rem", borderRadius: "6px" }}>
-                      <div>
-                        <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Stress Score</span>
-                        <strong style={{ color }}>{alert.thermalStress.score}/100</strong>
-                      </div>
-                      <div>
-                        <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Air Temp</span>
-                        <strong style={{ color: "#f87171" }}>{alert.weatherInputs.temperatureC}°C</strong>
-                      </div>
-                      <div>
-                        <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Exposure</span>
-                        <strong style={{ color: "#fb923c" }}>{alert.exposure.level}</strong>
-                      </div>
-                      <div>
-                        <span style={{ color: "#64748b", fontSize: "0.6rem", display: "block" }}>Priority</span>
-                        <strong style={{ color: "#e11d48" }}>{alert.responsePriority.level}</strong>
-                      </div>
-                    </div>
-
-                    {/* Vulnerability statement preview */}
-                    <p style={{ margin: 0, fontSize: "0.72rem", color: "#94a3b8", lineHeight: 1.4 }}>
-                      {alert.vulnerabilityAwareSummary}
-                    </p>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: In-Depth Alert Inspector & Institutional Dispatch Console */}
-        {activeSelectedAlert && (
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            
-            {/* Card 1: Alert Deep-Dive Inspector */}
-            <div
-              style={{
-                background: "rgba(17, 24, 39, 0.9)",
-                borderRadius: "12px",
-                border: `1.5px solid ${getSeverityColor(activeSelectedAlert.severity)}60`,
-                padding: "1.25rem",
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.85rem",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                  <div style={{ fontSize: "0.68rem", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>
-                    Alert Reference ID: {activeSelectedAlert.id}
-                  </div>
-                  <h3 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#ffffff", margin: "2px 0" }}>
-                    {activeSelectedAlert.headline}
-                  </h3>
-                  <div style={{ fontSize: "0.72rem", color: "#38bdf8" }}>
-                    Expected: {activeSelectedAlert.expectedPeriod}
-                  </div>
-                </div>
-
-                <span
-                  style={{
-                    fontSize: "0.75rem",
-                    fontWeight: 900,
-                    padding: "3px 8px",
-                    borderRadius: "4px",
-                    backgroundColor: getSeverityColor(activeSelectedAlert.severity),
-                    color: "#ffffff",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {activeSelectedAlert.severity}
-                </span>
-              </div>
-
-              {/* Vulnerability-Aware Summary Banner */}
-              <div
-                style={{
-                  background: "rgba(15, 23, 42, 0.7)",
-                  borderRadius: "8px",
-                  padding: "0.75rem",
-                  borderLeft: `3px solid ${getSeverityColor(activeSelectedAlert.severity)}`,
-                }}
-              >
-                <div style={{ fontSize: "0.68rem", color: "#f8fafc", fontWeight: 800, textTransform: "uppercase", marginBottom: "0.25rem" }}>
-                  Vulnerability &amp; Exposure Context:
-                </div>
-                <p style={{ margin: 0, fontSize: "0.76rem", color: "#cbd5e1", lineHeight: 1.45 }}>
-                  {activeSelectedAlert.vulnerabilityAwareSummary}
-                </p>
-              </div>
-
-              {/* Thermal Stress & Weather Diagnostics */}
-              <div style={{ background: "rgba(15, 23, 42, 0.6)", borderRadius: "8px", padding: "0.75rem", border: "1px solid rgba(255, 255, 255, 0.06)" }}>
-                <div style={{ fontSize: "0.68rem", color: "#94a3b8", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.35rem" }}>
-                  Forecast Biometeorological Indices (calculateThermalStress):
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.4rem", fontSize: "0.72rem" }}>
-                  <div>HI (Rothfusz): <strong style={{ color: "#fda4af" }}>{activeSelectedAlert.thermalStress.heatIndexC}°C</strong></div>
-                  <div>sWBGT (BOM): <strong style={{ color: "#fed7aa" }}>{activeSelectedAlert.thermalStress.wbgtC}°C</strong></div>
-                  <div>UTCI: <strong style={{ color: "#e9d5ff" }}>{activeSelectedAlert.thermalStress.utciC}°C</strong></div>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.4rem", fontSize: "0.68rem", color: "#94a3b8", marginTop: "0.4rem", borderTop: "1px solid rgba(255,255,255,0.05)", paddingTop: "0.35rem" }}>
-                  <div>Ta: {activeSelectedAlert.weatherInputs.temperatureC}°C</div>
-                  <div>RH: {activeSelectedAlert.weatherInputs.humidityPct}%</div>
-                  <div>Wind: {activeSelectedAlert.weatherInputs.windSpeedKmh} km/h</div>
-                  <div>Solar: {activeSelectedAlert.weatherInputs.solarRadiationWm2} W/m²</div>
-                </div>
-              </div>
-
-              {/* Recommended Heat-Safety Actions */}
-              <div>
-                <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#cbd5e1", textTransform: "uppercase", display: "block", marginBottom: "0.35rem" }}>
-                  Recommended Institutional &amp; Community Actions:
-                </span>
-                <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.72rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "0.3rem" }}>
-                  {activeSelectedAlert.recommendedActions.map((act, idx) => (
-                    <li key={idx} style={{ lineHeight: 1.4 }}>
-                      {act}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* View on Map Button */}
-              {onNavigateToRiskMap && (
-                <button
-                  onClick={onNavigateToRiskMap}
-                  style={{
-                    background: "rgba(56, 189, 248, 0.15)",
-                    border: "1px solid rgba(56, 189, 248, 0.4)",
-                    color: "#38bdf8",
-                    padding: "0.5rem 0.85rem",
-                    borderRadius: "6px",
-                    cursor: "pointer",
-                    fontSize: "0.75rem",
-                    fontWeight: 700,
-                  }}
-                >
-                  Inspect {activeSelectedAlert.affectedLocation.name} on Risk Map →
-                </button>
-              )}
-            </div>
-
-            {/* Card 2: Multi-Channel Alert Gateway (Prototype Simulation) */}
-            <div
-              style={{
-                background: "rgba(17, 24, 39, 0.85)",
-                borderRadius: "12px",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
-                padding: "1.25rem",
-                display: "flex",
-                flexDirection: "column",
-                gap: "0.75rem",
-              }}
-            >
-              <div>
-                <span style={{ fontSize: "0.68rem", color: "#34d399", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                  Multi-Channel Notification Gateway (Prototype Architecture)
-                </span>
-                <h4 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#ffffff", margin: "2px 0" }}>
-                  Simulate Institutional Alert Dispatch
-                </h4>
-                <p style={{ margin: 0, fontSize: "0.72rem", color: "#94a3b8", lineHeight: 1.4 }}>
-                  Connects early warning triggers to simulated delivery channels. No external SMS or WhatsApp messages are transmitted.
-                </p>
-              </div>
-
-              {/* Channel Selector */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.4rem" }}>
-                {channels.map((ch) => (
-                  <button
-                    key={ch.channelId}
-                    onClick={() => setSelectedChannel(ch.channelId)}
-                    style={{
-                      padding: "0.45rem 0.6rem",
-                      borderRadius: "6px",
-                      fontSize: "0.68rem",
-                      fontWeight: selectedChannel === ch.channelId ? 700 : 500,
-                      backgroundColor: selectedChannel === ch.channelId ? "rgba(52, 211, 153, 0.2)" : "rgba(15, 23, 42, 0.6)",
-                      color: selectedChannel === ch.channelId ? "#34d399" : "#cbd5e1",
-                      border: selectedChannel === ch.channelId ? "1px solid #34d399" : "1px solid rgba(255, 255, 255, 0.06)",
-                      cursor: "pointer",
-                      textAlign: "left",
-                    }}
-                  >
-                    <div>{ch.channelName}</div>
-                    <span style={{ fontSize: "0.6rem", color: "#64748b" }}>Status: {ch.status}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Action Button */}
-              <button
-                onClick={() => handleSimulateDispatch(activeSelectedAlert)}
-                disabled={isDispatching}
-                style={{
-                  padding: "0.6rem 1rem",
-                  borderRadius: "8px",
-                  backgroundColor: "rgba(220, 38, 38, 0.25)",
-                  color: "#fca5a5",
-                  border: "1px solid #dc2626",
-                  fontSize: "0.8rem",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "6px",
-                }}
-              >
-                {isDispatching ? "Simulating Gateway Dispatch..." : `📡 Dispatch Alert to ${activeSelectedAlert.affectedLocation.wardCode} (Simulated)`}
-              </button>
-
-              {/* Dispatch Feedback Banner */}
-              {dispatchResult && (
-                <div
-                  style={{
-                    background: "rgba(52, 211, 153, 0.1)",
-                    border: "1px solid rgba(52, 211, 153, 0.3)",
-                    borderRadius: "6px",
-                    padding: "0.6rem 0.85rem",
-                    fontSize: "0.72rem",
-                    color: "#a7f3d0",
-                    lineHeight: 1.4,
-                  }}
-                >
-                  ✓ <strong>Dispatch Confirmed:</strong> {dispatchResult}
-                </div>
-              )}
-            </div>
-
-          </div>
-        )}
-      </div>
-
-      {/* ─── 4. Cross-Links to Supporting Modules ───────────────────────────── */}
-      <div
-        style={{
-          background: "rgba(17, 24, 39, 0.75)",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          borderRadius: "12px",
+          background: "#FFFFFF",
+          borderRadius: "14px",
+          border: "1px solid #DCE5ED",
           padding: "1.25rem 1.5rem",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: "1.25rem",
+          gap: "1rem",
+          boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
         }}
       >
-        <div style={{ flex: 1, minWidth: "280px" }}>
-          <div style={{ fontSize: "0.75rem", color: "#38bdf8", fontWeight: 700, textTransform: "uppercase", marginBottom: "0.25rem" }}>
-            From Early Warning to Long-Term Interventions
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.25rem", flexWrap: "wrap" }}>
+            <h1
+              style={{
+                fontSize: "1.35rem",
+                fontWeight: 800,
+                color: "#102A43",
+                margin: 0,
+                letterSpacing: "-0.01em",
+              }}
+            >
+              Heat Alerts
+            </h1>
+            <span
+              style={{
+                fontSize: "0.68rem",
+                fontWeight: 800,
+                color: "#C2410C",
+                backgroundColor: "#FFEDD5",
+                border: "1px solid #FDBA74",
+                padding: "0.2rem 0.55rem",
+                borderRadius: "4px",
+                letterSpacing: "0.03em",
+                textTransform: "uppercase",
+              }}
+            >
+              SIMULATED ALERT DATA
+            </span>
+            <span
+              style={{
+                fontSize: "0.68rem",
+                fontWeight: 700,
+                color: "#0369A1",
+                backgroundColor: "#E0F2FE",
+                border: "1px solid #BAE6FD",
+                padding: "0.2rem 0.55rem",
+                borderRadius: "4px",
+              }}
+            >
+              Calculated Biometeorological Triggers
+            </span>
           </div>
-          <p style={{ fontSize: "0.82rem", color: "#94a3b8", lineHeight: 1.5, margin: 0 }}>
-            Emergency heatwave warnings provide immediate protection. Permanent urban cooling requires physical interventions (cool roofs, urban greening, reflective pavements).
+          <p style={{ fontSize: "0.85rem", color: "#52667A", margin: 0, lineHeight: 1.4 }}>
+            Monitor current and upcoming heat-risk conditions across Mumbai.
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+        {/* Cross-tab Navigation Links */}
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+          {onNavigateToRiskMap && (
+            <button
+              onClick={onNavigateToRiskMap}
+              style={{
+                padding: "0.4rem 0.75rem",
+                fontSize: "0.75rem",
+                fontWeight: 700,
+                color: "#0369A1",
+                backgroundColor: "#F0F9FF",
+                border: "1px solid #BAE6FD",
+                borderRadius: "6px",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              View Risk Map →
+            </button>
+          )}
           {onNavigateToForecast && (
             <button
               onClick={onNavigateToForecast}
               style={{
-                padding: "0.65rem 1.1rem",
-                borderRadius: "8px",
-                backgroundColor: "rgba(59, 130, 246, 0.15)",
-                color: "#60a5fa",
-                border: "1px solid rgba(59, 130, 246, 0.4)",
-                fontSize: "0.8rem",
+                padding: "0.4rem 0.75rem",
+                fontSize: "0.75rem",
                 fontWeight: 700,
+                color: "#EA580C",
+                backgroundColor: "#FFF7ED",
+                border: "1px solid #FFEDD5",
+                borderRadius: "6px",
                 cursor: "pointer",
+                transition: "all 0.15s ease",
               }}
             >
-              ← 4. Multi-Day Forecast
+              View 5-Day Outlook →
             </button>
           )}
-
-          {onNavigateToIntelligence && (
+          {onNavigateToVulnerability && (
             <button
-              onClick={onNavigateToIntelligence}
+              onClick={onNavigateToVulnerability}
               style={{
-                padding: "0.65rem 1.1rem",
-                borderRadius: "8px",
-                backgroundColor: "rgba(56, 189, 248, 0.15)",
-                color: "#38bdf8",
-                border: "1px solid rgba(56, 189, 248, 0.4)",
-                fontSize: "0.8rem",
+                padding: "0.4rem 0.75rem",
+                fontSize: "0.75rem",
                 fontWeight: 700,
+                color: "#7C3AED",
+                backgroundColor: "#FAF5FF",
+                border: "1px solid #E9D5FF",
+                borderRadius: "6px",
                 cursor: "pointer",
+                transition: "all 0.15s ease",
               }}
             >
-              7. Urban Heat Intelligence →
+              View People at Risk →
             </button>
           )}
-
           {onNavigateToMitigation && (
             <button
               onClick={onNavigateToMitigation}
               style={{
-                padding: "0.65rem 1.1rem",
-                borderRadius: "8px",
-                backgroundColor: "rgba(52, 211, 153, 0.15)",
-                color: "#34d399",
-                border: "1px solid rgba(52, 211, 153, 0.4)",
-                fontSize: "0.8rem",
+                padding: "0.4rem 0.75rem",
+                fontSize: "0.75rem",
                 fontWeight: 700,
+                color: "#15803D",
+                backgroundColor: "#DCFCE7",
+                border: "1px solid #86EFAC",
+                borderRadius: "6px",
                 cursor: "pointer",
+                transition: "all 0.15s ease",
               }}
             >
-              8. Mitigation Scenario Lab →
+              View Actions →
             </button>
           )}
+        </div>
+      </div>
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 1 — ALERT STATUS SUMMARY
+      ────────────────────────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: "1rem",
+        }}
+      >
+        {/* Card 1: Active Alerts */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5ED",
+            borderRadius: "12px",
+            padding: "1.1rem",
+            boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div style={{ fontSize: "0.68rem", fontWeight: 800, color: "#EF4444", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.35rem" }}>
+            ACTIVE ALERTS
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+            <span style={{ fontSize: "1.6rem", fontWeight: 800, color: activeAlerts.length > 0 ? "#EF4444" : "#102A43" }}>
+              {activeAlerts.length} Active
+            </span>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#718096" }}>
+              Today
+            </span>
+          </div>
+          <p style={{ fontSize: "0.74rem", color: "#52667A", margin: "0.35rem 0 0 0", lineHeight: 1.4 }}>
+            Threshold-triggered alerts currently in effect during peak afternoon hours.
+          </p>
+        </div>
+
+        {/* Card 2: Upcoming Alerts */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5ED",
+            borderRadius: "12px",
+            padding: "1.1rem",
+            boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div style={{ fontSize: "0.68rem", fontWeight: 800, color: "#EA580C", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.35rem" }}>
+            UPCOMING ALERTS
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+            <span style={{ fontSize: "1.6rem", fontWeight: 800, color: "#102A43" }}>
+              {upcomingAlerts.length} Upcoming
+            </span>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#EA580C" }}>
+              Next 4 Days
+            </span>
+          </div>
+          <p style={{ fontSize: "0.74rem", color: "#52667A", margin: "0.35rem 0 0 0", lineHeight: 1.4 }}>
+            Anticipated elevated thermal-stress events identified across forecast cycles.
+          </p>
+        </div>
+
+        {/* Card 3: Peak Risk Day */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5ED",
+            borderRadius: "12px",
+            padding: "1.1rem",
+            boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div style={{ fontSize: "0.68rem", fontWeight: 800, color: "#C2410C", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.35rem" }}>
+            PEAK RISK WINDOW
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+            <span style={{ fontSize: "1.6rem", fontWeight: 800, color: "#EF4444" }}>
+              {peakWarning?.severity || "EXTREME"}
+            </span>
+            <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#EF4444" }}>
+              {peakWarning?.score || 96} / 100
+            </span>
+          </div>
+          <p style={{ fontSize: "0.74rem", color: "#52667A", margin: "0.35rem 0 0 0", lineHeight: 1.4 }}>
+            Highest danger expected on <strong>{peakWarning?.dayLabel || "Monday"}</strong> with stagnant winds and high humidity.
+          </p>
+        </div>
+
+        {/* Card 4: Affected Locations */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5ED",
+            borderRadius: "12px",
+            padding: "1.1rem",
+            boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div style={{ fontSize: "0.68rem", fontWeight: 800, color: "#0369A1", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.35rem" }}>
+            AFFECTED AREAS
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
+            <span style={{ fontSize: "1.6rem", fontWeight: 800, color: "#102A43" }}>
+              15 Clusters
+            </span>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "#0369A1" }}>
+              Monitored
+            </span>
+          </div>
+          <p style={{ fontSize: "0.74rem", color: "#52667A", margin: "0.35rem 0 0 0", lineHeight: 1.4 }}>
+            Representative high-density, industrial, and coastal grid anchors across Mumbai.
+          </p>
+        </div>
+      </div>
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 2 — ACTIVE / NEXT ALERT (PRIMARY HERO ALERT CARD)
+      ────────────────────────────────────────────────────────────────────────── */}
+      {activeSelectedAlert && (
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: `2px solid ${selectedSeverityStyle.color}`,
+            borderRadius: "14px",
+            padding: "1.5rem",
+            boxShadow: "0 2px 8px rgba(16, 42, 67, 0.06)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "1.2rem",
+          }}
+        >
+          {/* Top Bar: Alert Classification & Timing */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.75rem" }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.35rem", flexWrap: "wrap" }}>
+                <span
+                  style={{
+                    fontSize: "0.72rem",
+                    fontWeight: 800,
+                    color: selectedSeverityStyle.color,
+                    backgroundColor: selectedSeverityStyle.badgeBg,
+                    border: `1px solid ${selectedSeverityStyle.borderColor}`,
+                    padding: "0.25rem 0.6rem",
+                    borderRadius: "6px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.04em",
+                  }}
+                >
+                  PROTOTYPE HEAT-RISK ALERT &bull; {activeSelectedAlert.severity}
+                </span>
+
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    fontWeight: 700,
+                    color: activeSelectedAlert.status === "ACTIVE" ? "#DC2626" : "#64748B",
+                    backgroundColor: activeSelectedAlert.status === "ACTIVE" ? "#FEF2F2" : "#F1F5F9",
+                    padding: "0.2rem 0.55rem",
+                    borderRadius: "4px",
+                  }}
+                >
+                  STATUS: {activeSelectedAlert.status}
+                </span>
+              </div>
+
+              <h2 style={{ fontSize: "1.3rem", fontWeight: 800, color: "#102A43", margin: "0 0 0.25rem 0" }}>
+                {activeSelectedAlert.affectedLocation.name} ({activeSelectedAlert.affectedLocation.wardCode})
+              </h2>
+
+              <div style={{ fontSize: "0.82rem", color: "#52667A", fontWeight: 600 }}>
+                Expected Peak Window: <strong>{activeSelectedAlert.expectedPeriod}</strong>
+              </div>
+            </div>
+
+            {/* Thermal Stress Score Badge */}
+            <div
+              style={{
+                textAlign: "right",
+                padding: "0.5rem 0.9rem",
+                borderRadius: "8px",
+                backgroundColor: selectedSeverityStyle.bgColor,
+                border: `1px solid ${selectedSeverityStyle.borderColor}`,
+              }}
+            >
+              <div style={{ fontSize: "0.68rem", fontWeight: 800, color: selectedSeverityStyle.color, textTransform: "uppercase" }}>
+                Thermal Stress Score
+              </div>
+              <div style={{ fontSize: "1.75rem", fontWeight: 900, color: selectedSeverityStyle.color, lineHeight: 1.1 }}>
+                {activeSelectedAlert.thermalStress.score} <span style={{ fontSize: "0.95rem", fontWeight: 600, color: "#718096" }}>/ 100</span>
+              </div>
+              <div style={{ fontSize: "0.72rem", fontWeight: 700, color: selectedSeverityStyle.color, textTransform: "uppercase" }}>
+                {activeSelectedAlert.thermalStress.level} STRESS
+              </div>
+            </div>
+          </div>
+
+          {/* Meteorological Drivers Grid */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
+              gap: "0.75rem",
+            }}
+          >
+            <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.7rem" }}>
+              <div style={{ fontSize: "0.68rem", color: "#718096", fontWeight: 700, textTransform: "uppercase" }}>
+                AIR TEMPERATURE
+              </div>
+              <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#102A43", margin: "2px 0" }}>
+                {activeSelectedAlert.weatherInputs.temperatureC.toFixed(1)}°C
+              </div>
+              <div style={{ fontSize: "0.68rem", color: "#52667A" }}>Ambient dry-bulb</div>
+            </div>
+
+            <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.7rem" }}>
+              <div style={{ fontSize: "0.68rem", color: "#718096", fontWeight: 700, textTransform: "uppercase" }}>
+                RELATIVE HUMIDITY
+              </div>
+              <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#102A43", margin: "2px 0" }}>
+                {activeSelectedAlert.weatherInputs.humidityPct}%
+              </div>
+              <div style={{ fontSize: "0.68rem", color: "#52667A" }}>High moisture load</div>
+            </div>
+
+            <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.7rem" }}>
+              <div style={{ fontSize: "0.68rem", color: "#718096", fontWeight: 700, textTransform: "uppercase" }}>
+                WIND VELOCITY
+              </div>
+              <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#102A43", margin: "2px 0" }}>
+                {activeSelectedAlert.weatherInputs.windSpeedKmh.toFixed(1)} km/h
+              </div>
+              <div style={{ fontSize: "0.68rem", color: "#52667A" }}>Weak ventilation</div>
+            </div>
+
+            <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.7rem" }}>
+              <div style={{ fontSize: "0.68rem", color: "#718096", fontWeight: 700, textTransform: "uppercase" }}>
+                SOLAR RADIATION
+              </div>
+              <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#102A43", margin: "2px 0" }}>
+                {activeSelectedAlert.weatherInputs.solarRadiationWm2} W/m²
+              </div>
+              <div style={{ fontSize: "0.68rem", color: "#52667A" }}>Direct solar flux</div>
+            </div>
+          </div>
+
+          {/* Alert Rationale Narrative */}
+          <div
+            style={{
+              background: selectedSeverityStyle.bgColor,
+              border: `1px solid ${selectedSeverityStyle.borderColor}`,
+              borderRadius: "8px",
+              padding: "0.85rem 1.1rem",
+            }}
+          >
+            <div style={{ fontSize: "0.72rem", fontWeight: 800, color: selectedSeverityStyle.color, textTransform: "uppercase", marginBottom: "0.25rem" }}>
+              Alert Rationale
+            </div>
+            <p style={{ fontSize: "0.8rem", color: "#102A43", margin: 0, lineHeight: 1.5 }}>
+              {activeSelectedAlert.vulnerabilityAwareSummary}
+            </p>
+            <div style={{ fontSize: "0.7rem", color: "#64748B", marginTop: "0.4rem", fontStyle: "italic" }}>
+              Notice: This is a HeatWatch prototype alert generated from simulated weather inputs and calculated biometeorological stress. It is not an official government decree.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 3 & 4 — ALERT DETAILS & WHY WAS THIS ALERT TRIGGERED?
+      ────────────────────────────────────────────────────────────────────────── */}
+      {activeSelectedAlert && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1.15fr 1fr",
+            gap: "1.25rem",
+          }}
+        >
+          {/* Section 3: Alert Details & Multi-Index Diagnostics */}
+          <div
+            style={{
+              background: "#FFFFFF",
+              border: "1px solid #DCE5ED",
+              borderRadius: "14px",
+              padding: "1.25rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.9rem",
+              boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "0.68rem", fontWeight: 800, color: "#718096", textTransform: "uppercase" }}>
+                ALERT DIAGNOSTICS &bull; {activeSelectedAlert.affectedLocation.wardCode}
+              </div>
+              <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0" }}>
+                Biometeorological Index Breakdown
+              </h3>
+              <p style={{ fontSize: "0.76rem", color: "#52667A", margin: 0 }}>
+                Individual calculated physiological metrics for this alert period.
+              </p>
+            </div>
+
+            {/* 3 Physical Indices Cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.6rem" }}>
+              <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.65rem", textAlign: "center" }}>
+                <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "#B45309" }}>HEAT INDEX</div>
+                <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#102A43", margin: "2px 0" }}>
+                  {activeSelectedAlert.thermalStress.heatIndexC !== null
+                    ? `${activeSelectedAlert.thermalStress.heatIndexC.toFixed(1)}°C`
+                    : "N/A"}
+                </div>
+                <div style={{ fontSize: "0.65rem", color: "#718096" }}>Apparent temp</div>
+              </div>
+
+              <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.65rem", textAlign: "center" }}>
+                <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "#0284C7" }}>sWBGT</div>
+                <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#102A43", margin: "2px 0" }}>
+                  {activeSelectedAlert.thermalStress.wbgtC !== null
+                    ? `${activeSelectedAlert.thermalStress.wbgtC.toFixed(1)}°C`
+                    : "N/A"}
+                </div>
+                <div style={{ fontSize: "0.65rem", color: "#718096" }}>Work/rest guideline</div>
+              </div>
+
+              <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.65rem", textAlign: "center" }}>
+                <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "#7C3AED" }}>UTCI</div>
+                <div style={{ fontSize: "1.25rem", fontWeight: 800, color: "#102A43", margin: "2px 0" }}>
+                  {activeSelectedAlert.thermalStress.utciC !== null
+                    ? `${activeSelectedAlert.thermalStress.utciC.toFixed(1)}°C`
+                    : "N/A"}
+                </div>
+                <div style={{ fontSize: "0.65rem", color: "#718096" }}>Thermal comfort</div>
+              </div>
+            </div>
+
+            {/* Contextual Exposure & Priority */}
+            <div
+              style={{
+                background: "#F8FAFC",
+                border: "1px solid #E2E8F0",
+                borderRadius: "8px",
+                padding: "0.85rem",
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "0.6rem",
+                fontSize: "0.75rem",
+              }}
+            >
+              <div>
+                Physical Exposure: <strong style={{ color: "#EA580C" }}>{activeSelectedAlert.exposure.level} ({activeSelectedAlert.exposure.score}/100)</strong>
+                <div style={{ fontSize: "0.68rem", color: "#718096", marginTop: "2px" }}>Density: {activeSelectedAlert.exposure.densityCategory}</div>
+              </div>
+
+              <div>
+                Socio Vulnerability: <strong style={{ color: "#7C3AED" }}>{activeSelectedAlert.vulnerability.level} ({activeSelectedAlert.vulnerability.score}/100)</strong>
+                <div style={{ fontSize: "0.68rem", color: "#718096", marginTop: "2px" }}>Labor: {activeSelectedAlert.vulnerability.outdoorWorkerPct}% outdoor</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 4: Why Was This Alert Triggered? */}
+          <div
+            style={{
+              background: "#FFFFFF",
+              border: "1px solid #DCE5ED",
+              borderRadius: "14px",
+              padding: "1.25rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.85rem",
+              boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: "0.68rem", fontWeight: 800, color: "#EA580C", textTransform: "uppercase" }}>
+                TRIGGER MECHANISM
+              </div>
+              <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0" }}>
+                Why This Alert Was Triggered
+              </h3>
+              <p style={{ fontSize: "0.76rem", color: "#52667A", margin: 0 }}>
+                Composite biometeorological conditions exceeding operational thresholds.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", fontSize: "0.75rem" }}>
+                <span style={{ color: "#EF4444", fontWeight: 800, fontSize: "0.9rem" }}>&bull;</span>
+                <span style={{ color: "#102A43", lineHeight: 1.45 }}>
+                  <strong>High Ambient Temperature ({activeSelectedAlert.weatherInputs.temperatureC}°C):</strong> Elevated sensible heat transfer from air to skin.
+                </span>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", fontSize: "0.75rem" }}>
+                <span style={{ color: "#EA580C", fontWeight: 800, fontSize: "0.9rem" }}>&bull;</span>
+                <span style={{ color: "#102A43", lineHeight: 1.45 }}>
+                  <strong>Moisture Saturation ({activeSelectedAlert.weatherInputs.humidityPct}% RH):</strong> Vapor pressure limits sweat evaporation, restricting metabolic heat dissipation.
+                </span>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", fontSize: "0.75rem" }}>
+                <span style={{ color: "#D97706", fontWeight: 800, fontSize: "0.9rem" }}>&bull;</span>
+                <span style={{ color: "#102A43", lineHeight: 1.45 }}>
+                  <strong>Restricted Windflow ({activeSelectedAlert.weatherInputs.windSpeedKmh} km/h):</strong> Low boundary layer wind velocity suppresses convective cooling over exposed skin.
+                </span>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", fontSize: "0.75rem" }}>
+                <span style={{ color: "#EAB308", fontWeight: 800, fontSize: "0.9rem" }}>&bull;</span>
+                <span style={{ color: "#102A43", lineHeight: 1.45 }}>
+                  <strong>Intense Solar Load ({activeSelectedAlert.weatherInputs.solarRadiationWm2} W/m²):</strong> Direct and diffuse mean radiant temperature further heats unshaded individuals.
+                </span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                marginTop: "auto",
+                background: "#F8FAFC",
+                border: "1px solid #E2E8F0",
+                borderRadius: "8px",
+                padding: "0.65rem 0.85rem",
+                fontSize: "0.72rem",
+                color: "#52667A",
+                lineHeight: 1.4,
+              }}
+            >
+              These conditions combine to produce an overall thermal stress score of <strong>{activeSelectedAlert.thermalStress.score} / 100</strong>, surpassing the HeatWatch prototype alert trigger threshold of <strong>{HEAT_ALERT_SCORE_THRESHOLD} / 100</strong>.
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 5 — WHO NEEDS ATTENTION? (VULNERABILITY CONTEXT)
+      ────────────────────────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          background: "#FFFFFF",
+          border: "1px solid #DCE5ED",
+          borderRadius: "14px",
+          padding: "1.25rem 1.5rem",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.9rem",
+          boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+          <div>
+            <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#102A43", margin: 0 }}>
+              Who Needs Attention During This Alert?
+            </h3>
+            <p style={{ fontSize: "0.76rem", color: "#52667A", margin: "0.15rem 0 0 0" }}>
+              Demographic and occupational cohorts at heightened physiological and physical risk.
+            </p>
+          </div>
+
+          {onNavigateToVulnerability && (
+            <button
+              onClick={onNavigateToVulnerability}
+              style={{
+                padding: "0.35rem 0.7rem",
+                fontSize: "0.74rem",
+                fontWeight: 700,
+                color: "#7C3AED",
+                backgroundColor: "#FAF5FF",
+                border: "1px solid #E9D5FF",
+                borderRadius: "6px",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              View People at Risk Details →
+            </button>
+          )}
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: "0.85rem",
+          }}
+        >
+          {/* Cohort 1 */}
+          <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.85rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <span>👷</span>
+                <strong style={{ fontSize: "0.82rem", color: "#102A43" }}>Outdoor Workers</strong>
+              </div>
+              <span style={{ fontSize: "0.65rem", fontWeight: 800, color: "#EA580C", backgroundColor: "#FFF7ED", padding: "1px 5px", borderRadius: "4px" }}>
+                HIGH RISK
+              </span>
+            </div>
+            <p style={{ fontSize: "0.72rem", color: "#52667A", margin: 0, lineHeight: 1.4 }}>
+              Construction laborers, gig delivery riders, port and market workers facing prolonged unshaded solar radiation.
+            </p>
+          </div>
+
+          {/* Cohort 2 */}
+          <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.85rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <span>👵</span>
+                <strong style={{ fontSize: "0.82rem", color: "#102A43" }}>Elderly People</strong>
+              </div>
+              <span style={{ fontSize: "0.65rem", fontWeight: 800, color: "#7C3AED", backgroundColor: "#FAF5FF", padding: "1px 5px", borderRadius: "4px" }}>
+                HIGH RISK
+              </span>
+            </div>
+            <p style={{ fontSize: "0.72rem", color: "#52667A", margin: 0, lineHeight: 1.4 }}>
+              Senior citizens with reduced thermoregulatory sweating efficiency and cardiovascular sensitivity to thermal stress.
+            </p>
+          </div>
+
+          {/* Cohort 3 */}
+          <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.85rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <span>👶</span>
+                <strong style={{ fontSize: "0.82rem", color: "#102A43" }}>Children</strong>
+              </div>
+              <span style={{ fontSize: "0.65rem", fontWeight: 800, color: "#D97706", backgroundColor: "#FFFBEB", padding: "1px 5px", borderRadius: "4px" }}>
+                HIGH RISK
+              </span>
+            </div>
+            <p style={{ fontSize: "0.72rem", color: "#52667A", margin: 0, lineHeight: 1.4 }}>
+              Infants and young children with high body surface-to-mass ratios and faster dehydration onset.
+            </p>
+          </div>
+
+          {/* Cohort 4 */}
+          <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: "8px", padding: "0.85rem" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+                <span>🏘️</span>
+                <strong style={{ fontSize: "0.82rem", color: "#102A43" }}>High-Density Clusters</strong>
+              </div>
+              <span style={{ fontSize: "0.65rem", fontWeight: 800, color: "#EF4444", backgroundColor: "#FEF2F2", padding: "1px 5px", borderRadius: "4px" }}>
+                VERY HIGH
+              </span>
+            </div>
+            <p style={{ fontSize: "0.72rem", color: "#52667A", margin: 0, lineHeight: 1.4 }}>
+              Informal tenements with corrugated tin roofs that trap intense heat and impede nighttime cooling.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 6 — RECOMMENDED OPERATIONAL ACTIONS
+      ────────────────────────────────────────────────────────────────────────── */}
+      {activeSelectedAlert && (
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5ED",
+            borderRadius: "14px",
+            padding: "1.25rem 1.5rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.9rem",
+            boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+            <div>
+              <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#102A43", margin: 0 }}>
+                Recommended Municipal &amp; Public Actions ({activeSelectedAlert.severity})
+              </h3>
+              <p style={{ fontSize: "0.76rem", color: "#52667A", margin: "0.15rem 0 0 0" }}>
+                Evidence-based precautions calibrated to current alert severity.
+              </p>
+            </div>
+
+            {onNavigateToMitigation && (
+              <button
+                onClick={onNavigateToMitigation}
+                style={{
+                  padding: "0.35rem 0.75rem",
+                  fontSize: "0.74rem",
+                  fontWeight: 700,
+                  color: "#15803D",
+                  backgroundColor: "#DCFCE7",
+                  border: "1px solid #86EFAC",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                View Full Action Plan →
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+            {activeSelectedAlert.recommendedActions.map((action, idx) => (
+              <div
+                key={idx}
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: "0.6rem",
+                  background: "#F8FAFC",
+                  border: "1px solid #E2E8F0",
+                  borderRadius: "8px",
+                  padding: "0.65rem 0.85rem",
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "20px",
+                    height: "20px",
+                    borderRadius: "50%",
+                    backgroundColor: selectedSeverityStyle.badgeBg,
+                    color: selectedSeverityStyle.color,
+                    fontSize: "0.7rem",
+                    fontWeight: 800,
+                    flexShrink: 0,
+                    marginTop: "1px",
+                  }}
+                >
+                  {idx + 1}
+                </span>
+                <span style={{ fontSize: "0.78rem", color: "#102A43", lineHeight: 1.45 }}>
+                  {action}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ fontSize: "0.72rem", color: "#718096", fontStyle: "italic" }}>
+            Important: These are recommended municipal actions aligned with heatwave mitigation best practices, not statutory government decrees.
+          </div>
+        </div>
+      )}
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 7 & 8 — UPCOMING ALERTS & ALERT HISTORY
+      ────────────────────────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1.3fr 1fr",
+          gap: "1.25rem",
+        }}
+      >
+        {/* Section 7: Upcoming Alerts Timeline */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5ED",
+            borderRadius: "14px",
+            padding: "1.25rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.85rem",
+            boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div>
+            <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#102A43", margin: 0 }}>
+              Forecast Alerts Timeline (5-Day Outlook)
+            </h3>
+            <p style={{ fontSize: "0.75rem", color: "#52667A", margin: "0.15rem 0 0 0" }}>
+              Click any upcoming alert to inspect its biometeorological parameters.
+            </p>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.55rem" }}>
+            {allCurrentAlerts.map((alert) => {
+              const isSelected = alert.id === activeSelectedAlert?.id;
+              const sevStyle = getSeverityStyle(alert.severity);
+
+              return (
+                <div
+                  key={alert.id}
+                  onClick={() => setSelectedAlertId(alert.id)}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "0.65rem 0.85rem",
+                    borderRadius: "8px",
+                    background: isSelected ? "#F8FAFC" : "transparent",
+                    border: isSelected ? `1.5px solid ${sevStyle.color}` : "1px solid #E2E8F0",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", marginBottom: "2px" }}>
+                      <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "#102A43" }}>
+                        {alert.expectedPeriod.split("&bull;")[0]?.replace(/<[^>]*>?/gm, "").trim() || alert.forecastDate}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "0.65rem",
+                          fontWeight: 800,
+                          color: sevStyle.color,
+                          backgroundColor: sevStyle.badgeBg,
+                          padding: "1px 5px",
+                          borderRadius: "4px",
+                        }}
+                      >
+                        {alert.severity}
+                      </span>
+                      {alert.status === "ACTIVE" && (
+                        <span style={{ fontSize: "0.62rem", fontWeight: 800, color: "#EF4444", backgroundColor: "#FEF2F2", padding: "1px 4px", borderRadius: "3px" }}>
+                          ACTIVE TODAY
+                        </span>
+                      )}
+                    </div>
+                    <span style={{ fontSize: "0.72rem", color: "#52667A" }}>
+                      {alert.affectedLocation.name} &bull; Peak Window 11:30 AM – 4:30 PM
+                    </span>
+                  </div>
+
+                  <div style={{ textAlign: "right", flexShrink: 0 }}>
+                    <span style={{ fontSize: "0.95rem", fontWeight: 800, color: sevStyle.color }}>
+                      {alert.thermalStress.score}
+                    </span>
+                    <span style={{ fontSize: "0.7rem", color: "#718096" }}> / 100</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Section 8: Alert History (Resolved Alerts) */}
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #DCE5ED",
+            borderRadius: "14px",
+            padding: "1.25rem",
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.85rem",
+            boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div>
+            <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#102A43", margin: 0 }}>
+              Recent Alert History
+            </h3>
+            <p style={{ fontSize: "0.75rem", color: "#52667A", margin: "0.15rem 0 0 0" }}>
+              Archived records from past operational monitoring cycles.
+            </p>
+          </div>
+
+          {pastAlerts.length > 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+              {pastAlerts.map((past) => (
+                <div
+                  key={past.id}
+                  onClick={() => setSelectedAlertId(past.id)}
+                  style={{
+                    background: "#F8FAFC",
+                    border: "1px solid #E2E8F0",
+                    borderRadius: "8px",
+                    padding: "0.75rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.25rem" }}>
+                    <strong style={{ fontSize: "0.8rem", color: "#102A43" }}>{past.affectedLocation.name}</strong>
+                    <span style={{ fontSize: "0.65rem", fontWeight: 700, color: "#059669", backgroundColor: "#ECFDF5", padding: "1px 5px", borderRadius: "4px" }}>
+                      PASSED / RESOLVED
+                    </span>
+                  </div>
+                  <div style={{ fontSize: "0.72rem", color: "#52667A" }}>
+                    Date: {past.forecastDate} &bull; Score: <strong>{past.thermalStress.score}/100</strong> ({past.severity})
+                  </div>
+                  <div style={{ fontSize: "0.68rem", color: "#718096", marginTop: "0.25rem" }}>
+                    {past.responsePriority.rationale}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontSize: "0.75rem", color: "#718096", fontStyle: "italic", padding: "1rem 0" }}>
+              Alert history will appear here as alerts are generated and resolved.
+            </div>
+          )}
+
+          <div style={{ marginTop: "auto", fontSize: "0.7rem", color: "#718096" }}>
+            Historical alerts are recorded automatically upon cycle completion.
+          </div>
+        </div>
+      </div>
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 9 — ALERT TRIGGER EXPLANATION
+      ────────────────────────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          background: "#FFFFFF",
+          border: "1px solid #DCE5ED",
+          borderRadius: "14px",
+          padding: "1.25rem 1.5rem",
+          boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+        }}
+      >
+        <h3 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#102A43", margin: "0 0 0.35rem 0" }}>
+          How HeatWatch Determines Heat Alerts
+        </h3>
+        <p style={{ fontSize: "0.8rem", color: "#52667A", lineHeight: 1.55, margin: 0 }}>
+          HeatWatch evaluates multi-variable biometeorological conditions (air temperature, relative humidity, wind velocity, and solar radiation) using a physiological thermal stress engine. When the resulting overall thermal stress score meets or exceeds the <strong>HeatWatch prototype alert threshold ({HEAT_ALERT_SCORE_THRESHOLD} / 100)</strong>, or reaches <em>Very High</em> or <em>Extreme</em> stress levels, an alert is automatically staged across monitored ward clusters.
+        </p>
+        <div style={{ fontSize: "0.72rem", color: "#718096", marginTop: "0.5rem" }}>
+          Note: This threshold represents an operational prototype setting for decision support demonstration. In full municipal deployment, trigger thresholds will be calibrated to IMD and NDMA guidelines.
+        </div>
+      </div>
+
+      {/* ──────────────────────────────────────────────────────────────────────────
+          SECTION 10 — DATA & PROVENANCE (SIMULATED INPUT -> REAL CALCULATION)
+      ────────────────────────────────────────────────────────────────────────── */}
+      <div
+        style={{
+          background: "#F8FAFC",
+          border: "1px solid #DCE5ED",
+          borderRadius: "14px",
+          padding: "1.25rem 1.5rem",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.6rem",
+        }}
+      >
+        <div style={{ fontSize: "0.72rem", fontWeight: 800, color: "#102A43", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+          System Architecture &amp; Data Provenance
+        </div>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+            gap: "0.75rem",
+            fontSize: "0.74rem",
+          }}
+        >
+          <div>
+            <strong style={{ color: "#102A43" }}>Human Thermal Stress:</strong>
+            <div style={{ color: "#15803D", fontWeight: 700 }}>Real Calculation (HI, WBGT, UTCI)</div>
+          </div>
+
+          <div>
+            <strong style={{ color: "#102A43" }}>Forecast Weather:</strong>
+            <div style={{ color: "#B45309", fontWeight: 600 }}>Simulated Demo Inputs (5-Day cycle)</div>
+          </div>
+
+          <div>
+            <strong style={{ color: "#102A43" }}>Vulnerability &amp; Exposure:</strong>
+            <div style={{ color: "#B45309", fontWeight: 600 }}>Simulated Demo Demographics</div>
+          </div>
+
+          <div>
+            <strong style={{ color: "#102A43" }}>Spatial Grid:</strong>
+            <div style={{ color: "#0369A1", fontWeight: 700 }}>Real 1.5 km Mumbai Project Grid</div>
+          </div>
+        </div>
+
+        <div style={{ fontSize: "0.7rem", color: "#718096", marginTop: "0.3rem" }}>
+          The HeatWatch pipeline operates as: <strong>Simulated Weather Inputs &rarr; Real Biometeorological Calculations &rarr; Prototype Alert Prioritization</strong>. No artificial or fake official government agency claims are made.
         </div>
       </div>
     </div>
