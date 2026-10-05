@@ -13,9 +13,10 @@ const HeatRiskMapComponent = dynamic(() => import("./HeatRiskMapComponent"), {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#0d1322",
-        borderRadius: "12px",
-        color: "#9ca3af",
+        backgroundColor: "#FFFFFF",
+        borderRadius: "14px",
+        border: "1px solid #DCE5ED",
+        color: "#52667A",
       }}
     >
       <div style={{ textAlign: "center" }}>
@@ -23,15 +24,15 @@ const HeatRiskMapComponent = dynamic(() => import("./HeatRiskMapComponent"), {
           style={{
             width: "32px",
             height: "32px",
-            border: "3px solid rgba(244, 63, 94, 0.2)",
-            borderTop: "3px solid #f43f5e",
+            border: "3px solid rgba(239, 68, 68, 0.2)",
+            borderTop: "3px solid #EF4444",
             borderRadius: "50%",
             animation: "spin 1s linear infinite",
             margin: "0 auto 12px auto",
           }}
         />
         <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-        <span>Loading Mumbai Human Heat Risk Map...</span>
+        <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>Loading Mumbai Human Heat Risk Map...</span>
       </div>
     </div>
   ),
