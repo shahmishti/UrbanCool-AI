@@ -1,16 +1,79 @@
 @import "leaflet/dist/leaflet.css";
 
+/* ==========================================================================
+   HEATWATCH DESIGN SYSTEM (SIH26083)
+   Clean, modern, decision-first climate operations visual language
+   ========================================================================== */
+
 :root {
-  --bg-primary: #0b0f19;
-  --bg-card: rgba(17, 24, 39, 0.85);
-  --border-color: rgba(255, 255, 255, 0.1);
-  --accent-cyan: #38bdf8;
-  --accent-indigo: #818cf8;
-  --accent-emerald: #34d399;
-  --accent-rose: #f43f5e;
-  --accent-amber: #fbbf24;
-  --text-main: #f3f4f6;
-  --text-muted: #9ca3af;
+  /* 1. Global Surfaces & Backgrounds */
+  --bg-primary: #F6F8FB;
+  --bg-secondary: #EEF3F7;
+  --bg-card: #FFFFFF;
+  --bg-surface: #FFFFFF;
+
+  /* 2. Global Typography Colors */
+  --text-primary: #102A43;
+  --text-secondary: #52667A;
+  --text-muted: #718096;
+
+  /* 3. Global Borders */
+  --border-default: #DCE5ED;
+  --border-subtle: #E8EEF3;
+
+  /* 4. Primary Brand Accent (HeatWatch Orange) */
+  --accent-primary: #F97316;
+  --accent-primary-hover: #EA580C;
+  --accent-primary-light: #FFF1E8;
+  --accent-primary-border: #FED7AA;
+
+  /* 5. Heat Red */
+  --heat-red: #EF4444;
+  --heat-red-light: #FEF2F2;
+  --heat-red-border: #FECACA;
+
+  /* 6. Standardized Risk Color System */
+  --risk-low: #22C55E;
+  --risk-low-light: #F0FDF4;
+  --risk-low-border: #BBF7D0;
+  --risk-low-text: #15803D;
+
+  --risk-moderate: #FACC15;
+  --risk-moderate-light: #FEFCE8;
+  --risk-moderate-border: #FEF08A;
+  --risk-moderate-text: #A16207;
+
+  --risk-high: #F97316;
+  --risk-high-light: #FFF7ED;
+  --risk-high-border: #FED7AA;
+  --risk-high-text: #C2410C;
+
+  --risk-very-high: #EA580C;
+  --risk-very-high-light: #FFF1E8;
+  --risk-very-high-border: #FDBA74;
+  --risk-very-high-text: #9A3412;
+
+  --risk-extreme: #DC2626;
+  --risk-extreme-light: #FEF2F2;
+  --risk-extreme-border: #FECACA;
+  --risk-extreme-text: #DC2626;
+
+  /* 7. Contextual / Domain Accents */
+  --teal-environmental: #0F766E;
+  --teal-environmental-light: #F0FDFA;
+  --teal-environmental-border: #CCFBF1;
+
+  --blue-info: #2563EB;
+  --blue-info-light: #EFF6FF;
+  --blue-info-border: #BFDBFE;
+
+  /* 8. Radii, Spacing & Shadows */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 2px 10px rgba(16, 42, 67, 0.04), 0 1px 3px rgba(16, 42, 67, 0.02);
+  --shadow-hover: 0 4px 14px rgba(16, 42, 67, 0.07), 0 2px 5px rgba(16, 42, 67, 0.03);
 }
 
 * {
@@ -21,47 +84,284 @@
 
 body {
   background-color: var(--bg-primary);
-  color: var(--text-main);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Scrollbars */
+/* ==========================================================================
+   Custom Minimal Scrollbars
+   ========================================================================== */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(11, 15, 25, 0.5);
+  background: var(--bg-primary);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: #CBD5E1;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.4);
+  background: #94A3B8;
 }
 
-/* Leaflet map custom dark styling */
+/* ==========================================================================
+   Design System Utility Components
+   ========================================================================== */
+
+/* 1. Cards */
+.hw-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.hw-card:hover {
+  border-color: var(--border-default);
+}
+
+.hw-card-compact {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-card);
+}
+
+/* 2. Pill Badges */
+.hw-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.hw-badge-low {
+  background-color: var(--risk-low-light);
+  color: var(--risk-low-text);
+  border: 1px solid var(--risk-low-border);
+}
+
+.hw-badge-moderate {
+  background-color: var(--risk-moderate-light);
+  color: var(--risk-moderate-text);
+  border: 1px solid var(--risk-moderate-border);
+}
+
+.hw-badge-high {
+  background-color: var(--risk-high-light);
+  color: var(--risk-high-text);
+  border: 1px solid var(--risk-high-border);
+}
+
+.hw-badge-very-high {
+  background-color: var(--risk-very-high-light);
+  color: var(--risk-very-high-text);
+  border: 1px solid var(--risk-very-high-border);
+}
+
+.hw-badge-extreme {
+  background-color: var(--risk-extreme-light);
+  color: var(--risk-extreme-text);
+  border: 1px solid var(--risk-extreme-border);
+}
+
+.hw-badge-demo {
+  background-color: var(--blue-info-light);
+  color: var(--blue-info);
+  border: 1px solid var(--blue-info-border);
+  text-transform: none;
+  font-weight: 600;
+}
+
+/* 3. Action Buttons */
+.hw-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background-color: var(--accent-primary);
+  color: #FFFFFF;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.hw-btn-primary:hover {
+  background-color: var(--accent-primary-hover);
+}
+
+.hw-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background-color: #FFFFFF;
+  color: var(--text-primary);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--border-default);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hw-btn-secondary:hover {
+  background-color: var(--bg-secondary);
+  border-color: #CBD5E1;
+}
+
+.hw-link {
+  color: var(--accent-primary);
+  font-weight: 600;
+  font-size: 0.82rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.hw-link:hover {
+  color: var(--accent-primary-hover);
+  text-decoration: underline;
+}
+
+/* 4. Metric Cards (With subtle contextual color tints) */
+.hw-metric-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hw-metric-card-temp {
+  border-left: 3px solid var(--accent-primary);
+}
+
+.hw-metric-card-humidity {
+  border-left: 3px solid var(--blue-info);
+}
+
+.hw-metric-card-wind {
+  border-left: 3px solid var(--teal-environmental);
+}
+
+.hw-metric-card-solar {
+  border-left: 3px solid var(--risk-moderate);
+}
+
+/* 5. Typography */
+.hw-heading-1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.hw-heading-2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.hw-heading-3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.hw-metric-large {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.hw-text-body {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.hw-text-muted {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* 6. Clean Navigation Horizontal Scroll */
+.heatwatch-nav-scroll {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.heatwatch-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 7. Map Container */
+.hw-map-container {
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+/* 8. Leaflet Map Clean Overrides */
 .leaflet-container {
   width: 100%;
   height: 100%;
-  background-color: #0d1322 !important;
+  background-color: #E8EEF3 !important;
   font-family: inherit;
   border-radius: 12px;
 }
 
 .leaflet-popup-content-wrapper {
-  background: rgba(17, 24, 39, 0.95) !important;
-  color: #f3f4f6 !important;
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: #FFFFFF !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-default) !important;
   border-radius: 8px !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 4px 14px rgba(16, 42, 67, 0.12) !important;
 }
 
 .leaflet-popup-tip {
-  background: rgba(17, 24, 39, 0.95) !important;
+  background: #FFFFFF !important;
 }

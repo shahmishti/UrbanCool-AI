@@ -368,241 +368,238 @@ export default function Dashboard() {
   };
 
   return (
-    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "#0b0f19" }}>
-      {/* 1. Header */}
-      {/* 1. Header with SIH 2026 Climate Twin Identity */}
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", backgroundColor: "var(--bg-primary)" }}>
+      {/* HeatWatch Clean Decision-First Header */}
       <header
         style={{
-          padding: "1rem 2rem",
-          background: "rgba(17, 24, 39, 0.95)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
-          backdropFilter: "blur(12px)",
+          backgroundColor: "var(--bg-card)",
+          borderBottom: "1px solid var(--border-subtle)",
+          padding: "0.85rem 1.75rem",
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "1rem",
+          flexDirection: "column",
+          gap: "0.65rem",
+          position: "sticky",
+          top: 0,
+          zIndex: 1000,
+          boxShadow: "0 1px 3px rgba(16, 42, 67, 0.03)",
         }}
       >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
-            <h1
-              style={{
-                fontSize: "1.75rem",
-                fontWeight: 900,
-                background: "linear-gradient(135deg, #f43f5e 0%, #fb923c 40%, #38bdf8 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                letterSpacing: "-0.02em",
-                margin: 0,
-              }}
-            >
-              Climate Twin
-            </h1>
-            <span
-              style={{
-                fontSize: "0.68rem",
-                padding: "0.2rem 0.6rem",
-                borderRadius: "9999px",
-                backgroundColor: "rgba(244, 63, 94, 0.15)",
-                color: "#fb7185",
-                border: "1px solid rgba(244, 63, 94, 0.35)",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.04em",
-              }}
-            >
-              SIH 2026 • SIH26083
-            </span>
-            <span
-              style={{
-                fontSize: "0.68rem",
-                padding: "0.2rem 0.6rem",
-                borderRadius: "9999px",
-                backgroundColor: "rgba(56, 189, 248, 0.12)",
-                color: "#38bdf8",
-                border: "1px solid rgba(56, 189, 248, 0.25)",
-                fontWeight: 600,
-              }}
-            >
-              Powered by UrbanCool Geospatial Engine
-            </span>
-          </div>
-          <p style={{ color: "#94a3b8", fontSize: "0.82rem", margin: "0.3rem 0 0 0" }}>
-            Extreme Heatwave Early Warning &amp; Human Thermal Stress Decision Twin • <strong>Mumbai Metropolitan Region (MMR)</strong>
-          </p>
-        </div>        {/* SIH26083 Compact Primary Navigation (8 Sections) */}
-        <nav
+        {/* Top Header Row: Brand, Supporting Text, subtle SIH Badge & Status */}
+        <div
           style={{
             display: "flex",
+            justifyContent: "space-between",
             alignItems: "center",
-            gap: "0.2rem",
-            background: "rgba(15, 23, 42, 0.75)",
-            padding: "0.25rem 0.35rem",
-            borderRadius: "10px",
-            border: "1px solid rgba(255, 255, 255, 0.08)",
             flexWrap: "wrap",
-            maxWidth: "100%",
+            gap: "0.75rem",
           }}
         >
-          {/* SIH Extreme Heatwave Early Warning Pipeline (Tabs 1-6) */}
-          {[
-            { id: "live_conditions", num: "1", label: "Live Conditions", icon: "🌡️" },
-            { id: "thermal_stress", num: "2", label: "Thermal Stress", icon: "🧬" },
-            { id: "risk_map", num: "3", label: "Risk Map", icon: "🗺️" },
-            { id: "forecast", num: "4", label: "Forecast", icon: "📈" },
-            { id: "vulnerability", num: "5", label: "Vulnerability", icon: "🛡️" },
-            { id: "alerts", num: "6", label: "Alerts", icon: "🚨" },
-          ].map((tab) => {
-            const isSel = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.3rem",
-                  padding: "0.38rem 0.6rem",
-                  borderRadius: "6px",
-                  fontSize: "0.76rem",
-                  fontWeight: isSel ? 700 : 500,
-                  color: isSel ? "#ffffff" : "#94a3af",
-                  backgroundColor: isSel ? "rgba(244, 63, 94, 0.22)" : "transparent",
-                  border: isSel ? "1px solid rgba(244, 63, 94, 0.45)" : "1px solid transparent",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span style={{ fontSize: "0.68rem", opacity: 0.75 }}>{tab.num}.</span>
-                <span style={{ fontSize: "0.8rem" }}>{tab.icon}</span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-
-          {/* Separator between Early Warning & Spatial Engine */}
-          <div
-            style={{
-              width: "1px",
-              height: "20px",
-              backgroundColor: "rgba(255, 255, 255, 0.15)",
-              margin: "0 0.2rem",
-            }}
-          />
-
-          {/* Supporting UrbanCool Spatial & Mitigation Twin (Tabs 7-8) */}
-          {[
-            { id: "urban_intelligence", num: "7", label: "Urban Heat Intelligence", icon: "🛰️" },
-            { id: "mitigation", num: "8", label: "Mitigation", icon: "🌱" },
-          ].map((tab) => {
-            const isSel = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.3rem",
-                  padding: "0.38rem 0.6rem",
-                  borderRadius: "6px",
-                  fontSize: "0.76rem",
-                  fontWeight: isSel ? 700 : 500,
-                  color: isSel ? "#38bdf8" : "#94a3af",
-                  backgroundColor: isSel ? "rgba(56, 189, 248, 0.2)" : "transparent",
-                  border: isSel ? "1px solid rgba(56, 189, 248, 0.45)" : "1px solid transparent",
-                  cursor: "pointer",
-                  transition: "all 0.15s ease",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span style={{ fontSize: "0.68rem", opacity: 0.75 }}>{tab.num}.</span>
-                <span style={{ fontSize: "0.8rem" }}>{tab.icon}</span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </header>
-
-      {/* SIH26083 Core Product Story Workflow Guidance Banner */}
-      <div
-        style={{
-          background: "rgba(15, 23, 42, 0.85)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-          padding: "0.5rem 2rem",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.5rem",
-          fontSize: "0.76rem",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.3rem", color: "#9ca3af", flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 800, color: "#f43f5e", textTransform: "uppercase", letterSpacing: "0.04em", fontSize: "0.7rem", marginRight: "0.15rem" }}>
-            Pipeline Sequence:
-          </span>
-          {[
-            { step: 1, name: "Live Conditions", tab: "live_conditions" },
-            { step: 2, name: "Thermal Stress", tab: "thermal_stress" },
-            { step: 3, name: "Risk Map", tab: "risk_map" },
-            { step: 4, name: "Forecast", tab: "forecast" },
-            { step: 5, name: "Vulnerability", tab: "vulnerability" },
-            { step: 6, name: "Alerts", tab: "alerts" },
-            { step: 7, name: "Urban Heat Intelligence", tab: "urban_intelligence" },
-            { step: 8, name: "Mitigation", tab: "mitigation" },
-          ].map((s, idx, arr) => {
-            const isActive = activeTab === s.tab;
-            return (
-              <span key={s.step} style={{ display: "flex", alignItems: "center", gap: "0.25rem" }}>
-                <button
-                  onClick={() => handleStoryNavigate(s.tab as any)}
+          {/* Brand & Supporting Text with clean Heat Icon */}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem" }}>
+              <div style={{ marginTop: "2px" }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" />
+                  <path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" />
+                  <path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" />
+                  <path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" />
+                  <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              </div>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <span
+                    style={{
+                      fontSize: "1.45rem",
+                      fontWeight: 700,
+                      color: "var(--text-primary)",
+                      letterSpacing: "-0.025em",
+                      lineHeight: 1,
+                    }}
+                  >
+                    HeatWatch
+                  </span>
+                  <span
+                    style={{
+                      fontSize: "0.66rem",
+                      padding: "0.15rem 0.45rem",
+                      borderRadius: "var(--radius-pill)",
+                      backgroundColor: "var(--bg-secondary)",
+                      color: "var(--text-secondary)",
+                      border: "1px solid var(--border-default)",
+                      fontWeight: 600,
+                      letterSpacing: "0.02em",
+                    }}
+                  >
+                    SIH 2026 • SIH26083
+                  </span>
+                </div>
+                <p
                   style={{
-                    background: isActive ? "rgba(56, 189, 248, 0.2)" : "transparent",
-                    border: isActive ? "1px solid rgba(56, 189, 248, 0.4)" : "1px solid transparent",
-                    color: isActive ? "#ffffff" : "#94a3af",
-                    fontWeight: isActive ? 700 : 500,
-                    fontSize: "0.72rem",
-                    padding: "0.15rem 0.4rem",
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                    transition: "all 0.15s ease",
+                    color: "var(--text-secondary)",
+                    fontSize: "0.78rem",
+                    margin: "0.2rem 0 0 0",
+                    fontWeight: 500,
                   }}
                 >
-                  {s.step}. {s.name}
-                </button>
-                {idx < arr.length - 1 && <span style={{ color: "#475569", fontSize: "0.68rem" }}>→</span>}
+                  Human Heat Risk • Mumbai
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Location & Status Area */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.55rem",
+              background: "var(--bg-card)",
+              border: "1px solid var(--border-default)",
+              padding: "0.35rem 0.75rem",
+              borderRadius: "var(--radius-sm)",
+              boxShadow: "var(--shadow-card)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span
+                style={{
+                  width: "7px",
+                  height: "7px",
+                  borderRadius: "50%",
+                  backgroundColor: "var(--risk-low)",
+                  display: "inline-block",
+                }}
+              />
+              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-primary)" }}>
+                Mumbai
               </span>
-            );
-          })}
+            </div>
+            <span style={{ color: "var(--border-default)", fontSize: "0.75rem" }}>•</span>
+            <span style={{ fontSize: "0.76rem", color: "var(--text-muted)", fontWeight: 500 }}>
+              Updated recently
+            </span>
+          </div>
         </div>
 
-        {selectedHotspot && (
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", background: "rgba(56, 189, 248, 0.1)", padding: "0.2rem 0.6rem", borderRadius: "6px", border: "1px solid rgba(56, 189, 248, 0.25)" }}>
-            <span style={{ color: "#9ca3af" }}>Selected Cell:</span>
-            <strong style={{ color: "#ffffff" }}>{selectedHotspot.id}</strong>
-            <span style={{ color: "#f43f5e", fontWeight: 700 }}>{selectedHotspot.mean_lst_c}°C LST</span>
-            <span style={{ color: "#6b7280" }}>|</span>
+        {/* Navigation Bar Row */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "0.75rem",
+            flexWrap: "nowrap",
+            overflowX: "auto",
+            paddingTop: "0.2rem",
+            borderTop: "1px solid var(--border-subtle)",
+          }}
+        >
+          {/* Primary Navigation Items */}
+          <nav
+            className="heatwatch-nav-scroll"
+            aria-label="Primary Navigation"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.3rem",
+              flexShrink: 0,
+            }}
+          >
+            {[
+              { id: "live_conditions", label: "Dashboard" },
+              { id: "risk_map", label: "Risk Map" },
+              { id: "forecast", label: "5-Day Outlook" },
+              { id: "vulnerability", label: "People at Risk" },
+              { id: "alerts", label: "Alerts" },
+              { id: "mitigation", label: "Actions" },
+            ].map((tab) => {
+              const isSel = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as SihNavTab)}
+                  style={{
+                    padding: "0.45rem 0.85rem",
+                    borderRadius: "var(--radius-sm)",
+                    fontSize: "0.84rem",
+                    fontWeight: isSel ? 700 : 500,
+                    color: isSel ? "var(--accent-primary)" : "var(--text-secondary)",
+                    backgroundColor: isSel ? "var(--accent-primary-light)" : "transparent",
+                    border: isSel ? "1px solid var(--accent-primary-border)" : "1px solid transparent",
+                    cursor: "pointer",
+                    transition: "all 0.15s ease",
+                    whiteSpace: "nowrap",
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSel) {
+                      e.currentTarget.style.backgroundColor = "var(--bg-secondary)";
+                      e.currentTarget.style.color = "var(--text-primary)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isSel) {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                      e.currentTarget.style.color = "var(--text-secondary)";
+                    }
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right: Secondary / Advanced - Science & Intelligence */}
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
             <button
-              onClick={() => {
-                setActiveTab("mitigation");
-                setMitigationSubTab("scenario");
+              onClick={() => setActiveTab("urban_intelligence")}
+              style={{
+                padding: "0.45rem 0.85rem",
+                borderRadius: "var(--radius-sm)",
+                fontSize: "0.82rem",
+                fontWeight: activeTab === "urban_intelligence" ? 700 : 500,
+                color: activeTab === "urban_intelligence" ? "var(--teal-environmental)" : "var(--text-secondary)",
+                backgroundColor: activeTab === "urban_intelligence" ? "var(--teal-environmental-light)" : "var(--bg-card)",
+                border: activeTab === "urban_intelligence" ? "1px solid var(--teal-environmental-border)" : "1px solid var(--border-default)",
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+                whiteSpace: "nowrap",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.4rem",
               }}
-              style={{ background: "transparent", border: "none", color: "#38bdf8", fontWeight: 700, cursor: "pointer", padding: 0, fontSize: "0.76rem" }}
+              onMouseEnter={(e) => {
+                if (activeTab !== "urban_intelligence") {
+                  e.currentTarget.style.backgroundColor = "var(--bg-secondary)";
+                  e.currentTarget.style.color = "var(--text-primary)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (activeTab !== "urban_intelligence") {
+                  e.currentTarget.style.backgroundColor = "var(--bg-card)";
+                  e.currentTarget.style.color = "var(--text-secondary)";
+                }
+              }}
             >
-              Simulate in Scenario Lab →
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 2v7.31M14 9.3V1.99M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0" />
+                <path d="M5.52 16h12.96" />
+              </svg>
+              Science &amp; Intelligence
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      </header>
 
-      {/* Main Content Area */}
-      <main style={{ flex: 1, padding: "1.5rem 2rem", display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+      {/* Main Content Area — Centered Decision Support Container */}
+      <main style={{ flex: 1, padding: "1.5rem 2rem", display: "flex", flexDirection: "column", gap: "1.5rem", maxWidth: "1440px", width: "100%", margin: "0 auto" }}>
         {error && (
-          <div style={{ padding: "1rem 1.5rem", background: "rgba(239, 68, 68, 0.15)", border: "1px solid rgba(239, 68, 68, 0.3)", borderRadius: "10px", color: "#fca5a5", fontSize: "0.9rem" }}>
+          <div style={{ padding: "0.85rem 1.25rem", background: "var(--heat-red-light)", border: "1px solid var(--heat-red-border)", borderRadius: "var(--radius-md)", color: "var(--heat-red)", fontSize: "0.85rem" }}>
             ⚠️ <strong>Backend Connection Error:</strong> {error}
           </div>
         )}
@@ -1875,8 +1872,8 @@ export default function Dashboard() {
       </main>
 
       {/* Footer */}
-      <footer style={{ padding: "1.25rem 2rem", borderTop: "1px solid rgba(255,255,255,0.08)", textAlign: "center", color: "#64748b", fontSize: "0.75rem" }}>
-        Climate Twin — SIH 2026 Problem Statement SIH26083 • Extreme Heatwave Early Warning &amp; Human Thermal Stress Decision Twin Platform • Supporting Geospatial Engine powered by UrbanCool AI
+      <footer style={{ padding: "1.25rem 2rem", backgroundColor: "var(--bg-card)", borderTop: "1px solid var(--border-subtle)", textAlign: "center", color: "var(--text-muted)", fontSize: "0.78rem" }}>
+        HeatWatch • Human Heat Risk &amp; Early Warning Platform (SIH 2026 • SIH26083) • Mumbai Metropolitan Region
       </footer>
     </div>
   );
