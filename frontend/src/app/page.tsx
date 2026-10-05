@@ -369,227 +369,254 @@ export default function Dashboard() {
       {/* HeatWatch Clean Decision-First Header */}
       <header
         style={{
-          backgroundColor: "var(--bg-card)",
-          borderBottom: "1px solid var(--border-subtle)",
-          padding: "0.85rem 1.75rem",
+          backgroundColor: "#FFFFFF",
+          borderBottom: "1px solid #E2E8F0",
+          padding: "0.55rem 1.5rem",
           display: "flex",
-          flexDirection: "column",
-          gap: "0.65rem",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "1rem",
           position: "sticky",
           top: 0,
           zIndex: 1000,
-          boxShadow: "0 1px 3px rgba(16, 42, 67, 0.03)",
+          boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+          flexWrap: "wrap",
         }}
       >
-        {/* Top Header Row: Brand, Supporting Text, subtle SIH Badge & Status */}
-        <div
+        {/* Left: Brand & Title */}
+        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem", flexShrink: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "32px", height: "32px", borderRadius: "8px", background: "rgba(249, 115, 22, 0.1)" }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EA580C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="4" fill="#F97316" fillOpacity="0.2" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.93 4.93 1.41 1.41" />
+              <path d="m17.66 17.66 1.41 1.41" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m6.34 17.66-1.41 1.41" />
+              <path d="m19.07 4.93-1.41 1.41" />
+            </svg>
+          </div>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+              <span
+                style={{
+                  fontSize: "1.15rem",
+                  fontWeight: 800,
+                  color: "#0F172A",
+                  letterSpacing: "-0.025em",
+                  lineHeight: 1.1,
+                }}
+              >
+                HeatWatch
+              </span>
+              <span
+                style={{
+                  fontSize: "0.62rem",
+                  padding: "0.12rem 0.4rem",
+                  borderRadius: "4px",
+                  backgroundColor: "#F1F5F9",
+                  color: "#64748B",
+                  fontWeight: 600,
+                  letterSpacing: "0.02em",
+                }}
+              >
+                SIH 2026 • SIH26083
+              </span>
+            </div>
+            <p
+              style={{
+                color: "#64748B",
+                fontSize: "0.72rem",
+                margin: "0.1rem 0 0 0",
+                fontWeight: 500,
+              }}
+            >
+              Human Heat Risk • Mumbai
+            </p>
+          </div>
+        </div>
+
+        {/* Center: Primary Navigation with Icons */}
+        <nav
+          className="heatwatch-nav-scroll"
+          aria-label="Primary Navigation"
           style={{
             display: "flex",
-            justifyContent: "space-between",
             alignItems: "center",
-            flexWrap: "wrap",
-            gap: "0.75rem",
+            gap: "0.25rem",
+            overflowX: "auto",
           }}
         >
-          {/* Brand & Supporting Text with clean Heat Icon */}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "0.6rem" }}>
-              <div style={{ marginTop: "2px" }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2" />
-                  <path d="M12 20v2" />
-                  <path d="m4.93 4.93 1.41 1.41" />
-                  <path d="m17.66 17.66 1.41 1.41" />
-                  <path d="M2 12h2" />
-                  <path d="M20 12h2" />
-                  <path d="m6.34 17.66-1.41 1.41" />
-                  <path d="m19.07 4.93-1.41 1.41" />
+          {[
+            {
+              id: "live_conditions",
+              label: "Dashboard",
+              icon: (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="7" height="9" x="3" y="3" rx="1" />
+                  <rect width="7" height="5" x="14" y="3" rx="1" />
+                  <rect width="7" height="9" x="14" y="12" rx="1" />
+                  <rect width="7" height="5" x="3" y="16" rx="1" />
                 </svg>
-              </div>
-              <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                  <span
-                    style={{
-                      fontSize: "1.45rem",
-                      fontWeight: 700,
-                      color: "var(--text-primary)",
-                      letterSpacing: "-0.025em",
-                      lineHeight: 1,
-                    }}
-                  >
-                    HeatWatch
-                  </span>
-                  <span
-                    style={{
-                      fontSize: "0.66rem",
-                      padding: "0.15rem 0.45rem",
-                      borderRadius: "var(--radius-pill)",
-                      backgroundColor: "var(--bg-secondary)",
-                      color: "var(--text-secondary)",
-                      border: "1px solid var(--border-default)",
-                      fontWeight: 600,
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    SIH 2026 • SIH26083
-                  </span>
-                </div>
-                <p
-                  style={{
-                    color: "var(--text-secondary)",
-                    fontSize: "0.78rem",
-                    margin: "0.2rem 0 0 0",
-                    fontWeight: 500,
-                  }}
-                >
-                  Human Heat Risk • Mumbai
-                </p>
-              </div>
-            </div>
-          </div>
+              ),
+            },
+            {
+              id: "risk_map",
+              label: "Risk Map",
+              icon: (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                  <line x1="9" x2="9" y1="3" y2="18" />
+                  <line x1="15" x2="15" y1="6" y2="21" />
+                </svg>
+              ),
+            },
+            {
+              id: "forecast",
+              label: "5-Day Outlook",
+              icon: (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="18" height="18" x="3" y="4" rx="2" />
+                  <line x1="16" x2="16" y1="2" y2="6" />
+                  <line x1="8" x2="8" y1="2" y2="6" />
+                  <line x1="3" x2="21" y1="10" y2="10" />
+                </svg>
+              ),
+            },
+            {
+              id: "vulnerability",
+              label: "People at Risk",
+              icon: (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              ),
+            },
+            {
+              id: "alerts",
+              label: "Alerts",
+              icon: (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
+              ),
+            },
+            {
+              id: "mitigation",
+              label: "Actions",
+              icon: (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+                </svg>
+              ),
+            },
+          ].map((tab) => {
+            const isSel = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as SihNavTab)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                  padding: "0.4rem 0.75rem",
+                  borderRadius: "8px",
+                  fontSize: "0.82rem",
+                  fontWeight: isSel ? 700 : 500,
+                  color: isSel ? "#EA580C" : "#64748B",
+                  backgroundColor: isSel ? "#FFF7ED" : "transparent",
+                  border: isSel ? "1px solid #FFEDD5" : "1px solid transparent",
+                  cursor: "pointer",
+                  transition: "all 0.15s ease",
+                  whiteSpace: "nowrap",
+                }}
+                onMouseEnter={(e) => {
+                  if (!isSel) {
+                    e.currentTarget.style.backgroundColor = "#F8FAFC";
+                    e.currentTarget.style.color = "#0F172A";
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSel) {
+                    e.currentTarget.style.backgroundColor = "transparent";
+                    e.currentTarget.style.color = "#64748B";
+                  }
+                }}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
 
-          {/* Location & Status Area */}
+        {/* Right: Location & Secondary Action */}
+        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
+          {/* Location Badge */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "0.55rem",
-              background: "var(--bg-card)",
-              border: "1px solid var(--border-default)",
-              padding: "0.35rem 0.75rem",
-              borderRadius: "var(--radius-sm)",
-              boxShadow: "var(--shadow-card)",
+              gap: "0.45rem",
+              background: "#F8FAFC",
+              border: "1px solid #E2E8F0",
+              padding: "0.3rem 0.65rem",
+              borderRadius: "6px",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-              <span
-                style={{
-                  width: "7px",
-                  height: "7px",
-                  borderRadius: "50%",
-                  backgroundColor: "var(--risk-low)",
-                  display: "inline-block",
-                }}
-              />
-              <span style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-primary)" }}>
-                Mumbai
-              </span>
-            </div>
-            <span style={{ color: "var(--border-default)", fontSize: "0.75rem" }}>•</span>
-            <span style={{ fontSize: "0.76rem", color: "var(--text-muted)", fontWeight: 500 }}>
-              Updated recently
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#EA580C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>
+              Mumbai
+            </span>
+            <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#10B981", display: "inline-block", marginLeft: "0.2rem" }} />
+            <span style={{ fontSize: "0.72rem", color: "#64748B", fontWeight: 500 }}>
+              Updated 12:30 PM
             </span>
           </div>
-        </div>
 
-        {/* Navigation Bar Row */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: "0.75rem",
-            flexWrap: "nowrap",
-            overflowX: "auto",
-            paddingTop: "0.2rem",
-            borderTop: "1px solid var(--border-subtle)",
-          }}
-        >
-          {/* Primary Navigation Items */}
-          <nav
-            className="heatwatch-nav-scroll"
-            aria-label="Primary Navigation"
+          {/* Secondary Science & Intelligence button */}
+          <button
+            onClick={() => setActiveTab("urban_intelligence")}
             style={{
+              padding: "0.38rem 0.75rem",
+              borderRadius: "6px",
+              fontSize: "0.78rem",
+              fontWeight: activeTab === "urban_intelligence" ? 700 : 500,
+              color: activeTab === "urban_intelligence" ? "#0D9488" : "#475569",
+              backgroundColor: activeTab === "urban_intelligence" ? "#F0FDFA" : "#FFFFFF",
+              border: activeTab === "urban_intelligence" ? "1px solid #99F6E4" : "1px solid #CBD5E1",
+              cursor: "pointer",
+              transition: "all 0.15s ease",
+              whiteSpace: "nowrap",
               display: "flex",
               alignItems: "center",
-              gap: "0.3rem",
-              flexShrink: 0,
+              gap: "0.35rem",
+            }}
+            onMouseEnter={(e) => {
+              if (activeTab !== "urban_intelligence") {
+                e.currentTarget.style.backgroundColor = "#F8FAFC";
+                e.currentTarget.style.color = "#0F172A";
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== "urban_intelligence") {
+                e.currentTarget.style.backgroundColor = "#FFFFFF";
+                e.currentTarget.style.color = "#475569";
+              }
             }}
           >
-            {[
-              { id: "live_conditions", label: "Dashboard" },
-              { id: "risk_map", label: "Risk Map" },
-              { id: "forecast", label: "5-Day Outlook" },
-              { id: "vulnerability", label: "People at Risk" },
-              { id: "alerts", label: "Alerts" },
-              { id: "mitigation", label: "Actions" },
-            ].map((tab) => {
-              const isSel = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as SihNavTab)}
-                  style={{
-                    padding: "0.45rem 0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    fontSize: "0.84rem",
-                    fontWeight: isSel ? 700 : 500,
-                    color: isSel ? "var(--accent-primary)" : "var(--text-secondary)",
-                    backgroundColor: isSel ? "var(--accent-primary-light)" : "transparent",
-                    border: isSel ? "1px solid var(--accent-primary-border)" : "1px solid transparent",
-                    cursor: "pointer",
-                    transition: "all 0.15s ease",
-                    whiteSpace: "nowrap",
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isSel) {
-                      e.currentTarget.style.backgroundColor = "var(--bg-secondary)";
-                      e.currentTarget.style.color = "var(--text-primary)";
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isSel) {
-                      e.currentTarget.style.backgroundColor = "transparent";
-                      e.currentTarget.style.color = "var(--text-secondary)";
-                    }
-                  }}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Right: Secondary / Advanced - Science & Intelligence */}
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
-            <button
-              onClick={() => setActiveTab("urban_intelligence")}
-              style={{
-                padding: "0.45rem 0.85rem",
-                borderRadius: "var(--radius-sm)",
-                fontSize: "0.82rem",
-                fontWeight: activeTab === "urban_intelligence" ? 700 : 500,
-                color: activeTab === "urban_intelligence" ? "var(--teal-environmental)" : "var(--text-secondary)",
-                backgroundColor: activeTab === "urban_intelligence" ? "var(--teal-environmental-light)" : "var(--bg-card)",
-                border: activeTab === "urban_intelligence" ? "1px solid var(--teal-environmental-border)" : "1px solid var(--border-default)",
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-                whiteSpace: "nowrap",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.4rem",
-              }}
-              onMouseEnter={(e) => {
-                if (activeTab !== "urban_intelligence") {
-                  e.currentTarget.style.backgroundColor = "var(--bg-secondary)";
-                  e.currentTarget.style.color = "var(--text-primary)";
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (activeTab !== "urban_intelligence") {
-                  e.currentTarget.style.backgroundColor = "var(--bg-card)";
-                  e.currentTarget.style.color = "var(--text-secondary)";
-                }
-              }}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10 2v7.31M14 9.3V1.99M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0" />
-                <path d="M5.52 16h12.96" />
-              </svg>
-              Science &amp; Intelligence
-            </button>
-          </div>
+            Science &amp; Intelligence
+          </button>
         </div>
       </header>
 
