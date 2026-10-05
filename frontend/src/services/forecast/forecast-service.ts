@@ -8,7 +8,7 @@
 
 import { calculateThermalStress } from "@/services/thermal-stress/thermal-stress-engine";
 import type { OverallStressLevel } from "@/services/thermal-stress/types";
-import { DEMO_5DAY_FORECAST } from "./demo-forecast-data";
+import { defaultForecastProvider } from "./weather-provider";
 import type {
   ForecastWeatherInput,
   DailyForecastThermalStress,
@@ -16,6 +16,7 @@ import type {
   ForecastUSPComparison,
   MultiDayForecastSummary,
 } from "./forecast-types";
+
 
 /**
  * Identify biometeorological stress drivers derived strictly from the forecast weather inputs.
@@ -127,7 +128,6 @@ export function getForecastThermalStress(
         solarRadiationWm2: item.solarRadiationWm2,
         minTemperatureC: item.minTemperatureC,
         synopticOverview: item.synopticOverview,
-        provenance: item.provenance,
       },
       thermalStress: {
         heatIndex: stressResult.heatIndex,
