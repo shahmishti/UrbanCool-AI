@@ -9,6 +9,7 @@ import { getForecastThermalStress } from "@/services/forecast/forecast-service";
 import { DEMO_HEAT_RISK_GRID } from "@/services/risk-map/demo-weather-data";
 import { computeSpatialHeatRisk, getRiskColor } from "@/services/risk-map/risk-map-service";
 import type { LocationRiskFeature } from "@/services/risk-map/risk-map-types";
+import type { SihNavTab } from "@/app/page";
 
 interface Hotspot {
   id: string;
@@ -65,7 +66,7 @@ interface OverviewDashboardProps {
   selectedHotspot: Hotspot | null;
   setSelectedHotspot: (hs: Hotspot | null) => void;
   loading: boolean;
-  onNavigate: (tab: any, subTab?: any) => void;
+  onNavigate: (tab: SihNavTab, subTab?: "satellite_map" | "drivers" | "scenario" | "prioritization") => void;
   onConditionsChange?: (inputs: ThermalStressInputs) => void;
 }
 
@@ -517,7 +518,7 @@ export default function OverviewDashboardView({
               <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444" }} /> Extreme</span>
             </div>
             <span>
-              ℹ️ Satellite LST is secondary supporting intelligence; human thermal stress is primary.
+              ℹ️ Satellite LST {lstData ? `(${lstData.max_lst_c.toFixed(1)}°C max)` : ""} is secondary supporting intelligence; human thermal stress is primary.
             </span>
           </div>
         </div>

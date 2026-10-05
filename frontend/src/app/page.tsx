@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Map from "@/components/Map";
-import EarlyWarningStoryView from "@/components/sih/EarlyWarningStoryView";
 import WardRiskMatrixView from "@/components/sih/WardRiskMatrixView";
 import ForecastAlertsView from "@/components/sih/ForecastAlertsView";
 import VulnerabilityAdvisoryView from "@/components/sih/VulnerabilityAdvisoryView";
-import LiveConditionsView from "@/components/sih/LiveConditionsView";
 import ThermalStressView from "@/components/sih/ThermalStressView";
 import EarlyWarningAlertsView from "@/components/sih/EarlyWarningAlertsView";
 import OverviewDashboardView from "@/components/sih/OverviewDashboardView";
@@ -57,7 +55,7 @@ interface Hotspot {
     high_built_up: boolean;
     low_water_influence: boolean;
   };
-  geometry?: any;
+  geometry?: { type?: string; coordinates?: number[][][] };
 }
 
 interface HotspotApiResponse {
@@ -223,7 +221,6 @@ export default function Dashboard() {
 
   // Intervention Prioritization State
   const [interventionsData, setInterventionsData] = useState<InterventionsApiResponse | null>(null);
-  const [interventionsLoading, setInterventionsLoading] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [driverLoading, setDriverLoading] = useState<boolean>(false);
@@ -272,7 +269,7 @@ export default function Dashboard() {
         if (dataHotspots.hotspots && dataHotspots.hotspots.length > 0) {
           setSelectedHotspot(dataHotspots.hotspots[0]);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Error connecting to backend API:", err);
         setError("Unable to connect to FastAPI backend at " + API_BASE_URL + ". Ensure the backend server is running.");
       } finally {
@@ -639,7 +636,7 @@ export default function Dashboard() {
               setMitigationSubTab("scenario");
               setSimIntervention(interventionId);
               if (cellId && hotspotData?.hotspots) {
-                const found = hotspotData.hotspots.find((h: any) => h.id === cellId);
+                const found = hotspotData.hotspots.find((h: Hotspot) => h.id === cellId);
                 if (found) setSelectedHotspot(found);
               }
             }}
@@ -705,7 +702,7 @@ export default function Dashboard() {
                 ].map((st) => (
                   <button
                     key={st.id}
-                    onClick={() => setUrbanSubTab(st.id as any)}
+                    onClick={() => setUrbanSubTab(st.id as "satellite_map" | "drivers")}
                     style={{
                       padding: "0.4rem 0.75rem",
                       borderRadius: "6px",
@@ -1317,7 +1314,7 @@ export default function Dashboard() {
               </div>
 
               <div style={{ fontSize: "0.7rem", color: "#64748b", marginTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.6rem", fontStyle: "italic" }}>
-                * Environmental Characteristics Evaluated: NDVI, NDBI, NDWI, MNDWI, SRTM Elevation, Slope, and Built Fraction. Associations indicate spatial statistical relationships in Mumbai's urban layout, not causal mechanisms.
+                * Environmental Characteristics Evaluated: NDVI, NDBI, NDWI, MNDWI, SRTM Elevation, Slope, and Built Fraction. Associations indicate spatial statistical relationships in Mumbai&apos;s urban layout, not causal mechanisms.
               </div>
             </div>
           </div>
@@ -1362,7 +1359,7 @@ export default function Dashboard() {
                 ].map((st) => (
                   <button
                     key={st.id}
-                    onClick={() => setMitigationSubTab(st.id as any)}
+                    onClick={() => setMitigationSubTab(st.id as "action_planner" | "scenario" | "prioritization")}
                     style={{
                       padding: "0.4rem 0.75rem",
                       borderRadius: "6px",
@@ -1389,7 +1386,7 @@ export default function Dashboard() {
                   setMitigationSubTab("scenario");
                   setSimIntervention(interventionId);
                   if (cellId && hotspotData?.hotspots) {
-                    const found = hotspotData.hotspots.find((h: any) => h.id === cellId);
+                    const found = hotspotData.hotspots.find((h: Hotspot) => h.id === cellId);
                     if (found) setSelectedHotspot(found);
                   }
                 }}

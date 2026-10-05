@@ -81,13 +81,23 @@ export const MITIGATION_OPTIONS: Record<MitigationInterventionId, MitigationOpti
   },
 };
 
+interface HotspotCellRecord {
+  id?: string;
+  mean_lst_c?: number;
+  mean_ndvi?: number;
+  mean_ndbi?: number;
+  mean_ndwi?: number;
+  mean_mndwi?: number;
+  mean_built_fraction?: number;
+}
+
 /**
  * Deterministic spatial environmental defaults for grid cells if raw satellite raster
  * properties are not passed in.
  */
-function getSpatialFeaturesForCell(cellId: string, hotspotData?: any) {
+function getSpatialFeaturesForCell(cellId: string, hotspotData?: HotspotCellRecord[]) {
   if (hotspotData) {
-    const found = hotspotData.find((h: any) => h.id === cellId);
+    const found = hotspotData.find((h: HotspotCellRecord) => h.id === cellId);
     if (found) {
       return {
         surfaceLstC: found.mean_lst_c || 41.5,
@@ -120,7 +130,7 @@ function getSpatialFeaturesForCell(cellId: string, hotspotData?: any) {
  */
 export function evaluateLocationMitigationPlan(
   context: LocationHeatRiskContext,
-  allHotspotFeatures?: any[]
+  allHotspotFeatures?: HotspotCellRecord[]
 ): LocationMitigationActionPlan {
   const spatial = getSpatialFeaturesForCell(context.locationId, allHotspotFeatures);
 

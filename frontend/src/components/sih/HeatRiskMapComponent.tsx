@@ -269,7 +269,7 @@ export default function HeatRiskMapComponent({
           let polygonCoords: [number, number][] | null = null;
           if (feat.geometry && feat.geometry.coordinates && feat.geometry.coordinates[0]) {
             polygonCoords = feat.geometry.coordinates[0].map(
-              (c: [number, number]) => [c[1], c[0]] as [number, number]
+              (c: number[]) => [c[1], c[0]] as [number, number]
             );
           }
 

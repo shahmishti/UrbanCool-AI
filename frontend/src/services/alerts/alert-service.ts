@@ -18,6 +18,7 @@ import {
   calculateVulnerability,
   calculateResponsePriority,
 } from "@/services/vulnerability/vulnerability-service";
+import type { LocationDemographics } from "@/services/vulnerability/vulnerability-types";
 import type {
   AlertSeverity,
   AlertStatus,
@@ -156,7 +157,10 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
     // Check trigger: Score >= 60 OR level in [VERY HIGH, EXTREME]
     if (stressScore >= HEAT_ALERT_SCORE_THRESHOLD || stressLevel === "VERY HIGH" || stressLevel === "EXTREME") {
       const anchor = HIGH_RISK_WARD_ANCHORS[index % HIGH_RISK_WARD_ANCHORS.length];
-      const demographics = DEMO_VULNERABILITY_DATA[anchor.id] || {
+      const demographics: LocationDemographics = DEMO_VULNERABILITY_DATA[anchor.id] || {
+        locationId: anchor.id,
+        wardCode: anchor.wardCode,
+        wardName: anchor.name,
         populationDensity: 65000,
         elderlyPopulationPct: 10,
         childrenPopulationPct: 12,
@@ -165,15 +169,16 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
         schoolCount: 6,
         coolingCentreCount: 1,
         criticalInfrastructureCount: 4,
+        isDemoData: true,
       };
 
-      const exposure = calculateExposure(demographics as any);
-      const vulnerability = calculateVulnerability(demographics as any);
+      const exposure = calculateExposure(demographics);
+      const vulnerability = calculateVulnerability(demographics);
       const responsePriority = calculateResponsePriority(
         stressScore,
         exposure,
         vulnerability,
-        demographics as any
+        demographics
       );
 
       const severity = deriveAlertSeverity(stressScore, stressLevel);

@@ -11,7 +11,9 @@ import {
 import type { MitigationInterventionId } from "@/services/mitigation/mitigation-types";
 
 interface HeatMitigationViewProps {
-  hotspotData?: any;
+  hotspotData?: {
+    hotspots?: Array<{ id?: string; geometry?: Record<string, unknown> }>;
+  } | null;
   onSelectScenario: (interventionId: MitigationInterventionId, cellId?: string) => void;
   onNavigateToRiskMap?: () => void;
   onNavigateToAlerts?: () => void;

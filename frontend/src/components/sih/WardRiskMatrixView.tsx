@@ -25,7 +25,9 @@ interface WardRiskMatrixProps {
   onNavigateToMitigation?: () => void;
   onNavigateToForecast?: () => void;
   onNavigateToScenario?: (interventionId: string, cellId?: string) => void;
-  hotspotData?: any;
+  hotspotData?: {
+    hotspots?: Array<{ id?: string; geometry?: Record<string, unknown> }>;
+  } | null;
 }
 
 export default function WardRiskMatrixView({

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { MapContainer, TileLayer, CircleMarker, Popup, Polygon, useMap, LayerGroup } from "react-leaflet";
-import L from "leaflet";
 
 interface Hotspot {
   id: string;
@@ -18,7 +17,7 @@ interface Hotspot {
     high_built_up: boolean;
     low_water_influence: boolean;
   };
-  geometry?: any;
+  geometry?: { type?: string; coordinates?: number[][][] };
 }
 
 interface MapProps {
@@ -154,7 +153,7 @@ export default function MapComponent({
           let polygonCoords: [number, number][] | null = null;
           if (hs.geometry && hs.geometry.coordinates && hs.geometry.coordinates[0]) {
             polygonCoords = hs.geometry.coordinates[0].map(
-              (c: [number, number]) => [c[1], c[0]] as [number, number]
+              (c: number[]) => [c[1], c[0]] as [number, number]
             );
           }
 

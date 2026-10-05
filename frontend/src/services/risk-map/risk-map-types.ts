@@ -55,5 +55,5 @@ export interface LocationRiskFeature {
   riskDrivers: string[];
   isDemoData: boolean;
   dataSource: string;
-  geometry?: any;
+  geometry?: { type?: string; coordinates?: number[][][] };
 }

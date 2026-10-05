@@ -371,6 +371,7 @@ export default function ThermalStressView({ liveInputs, onNavigateToRiskMap }: T
   // Sync when upstream live conditions change
   useEffect(() => {
     if (liveInputs) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setInputs(liveInputs);
       setActivePreset("live_feed");
     }

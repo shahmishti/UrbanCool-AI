@@ -84,10 +84,10 @@ export function identifyRiskDrivers(
  */
 export function computeSpatialHeatRisk(
   locations: LocationWeatherInput[] = DEMO_HEAT_RISK_GRID,
-  hotspotGeometryList: any[] = []
+  hotspotGeometryList: Array<{ id?: string; geometry?: { type?: string; coordinates?: number[][][] } }> = []
 ): LocationRiskFeature[] {
   // Map backend polygon geometries by cell id for quick lookup
-  const geometryMap = new Map<string, any>();
+  const geometryMap = new Map<string, { type?: string; coordinates?: number[][][] }>();
   if (Array.isArray(hotspotGeometryList)) {
     for (const hs of hotspotGeometryList) {
       if (hs && hs.id && hs.geometry) {
