@@ -676,6 +676,8 @@ export default function Dashboard() {
           <ForecastAlertsView
             onNavigateToRiskMap={() => setActiveTab("risk_map")}
             onNavigateToMitigation={() => setActiveTab("mitigation")}
+            onNavigateToVulnerability={() => setActiveTab("vulnerability")}
+            onNavigateToAlerts={() => setActiveTab("alerts")}
           />
         )}
 
@@ -684,6 +686,7 @@ export default function Dashboard() {
           <VulnerabilityAdvisoryView
             onNavigateToRiskMap={() => setActiveTab("risk_map")}
             onNavigateToAlerts={() => setActiveTab("alerts")}
+            onNavigateToMitigation={() => setActiveTab("mitigation")}
           />
         )}
 

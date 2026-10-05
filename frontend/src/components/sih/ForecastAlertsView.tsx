@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from "react";
 import {
   getForecastThermalStress,
-  getRiskColor,
 } from "@/services/forecast/forecast-service";
 import type { DailyForecastThermalStress } from "@/services/forecast/forecast-types";
 
