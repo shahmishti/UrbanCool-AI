@@ -10,13 +10,17 @@ import type { DailyForecastThermalStress } from "@/services/forecast/forecast-ty
 interface ForecastAlertsViewProps {
   onNavigateToRiskMap?: () => void;
   onNavigateToMitigation?: () => void;
+  onNavigateToVulnerability?: () => void;
+  onNavigateToAlerts?: () => void;
 }
 
 export default function ForecastAlertsView({
   onNavigateToRiskMap,
   onNavigateToMitigation,
+  onNavigateToVulnerability,
+  onNavigateToAlerts,
 }: ForecastAlertsViewProps) {
-  // Compute forecast biometeorological stress deterministically
+  // Compute forecast biometeorological stress deterministically via forecast service
   const forecastSummary = useMemo(() => {
     return getForecastThermalStress();
   }, []);
@@ -26,408 +30,230 @@ export default function ForecastAlertsView({
 
   const activeDay: DailyForecastThermalStress =
     forecastDays[selectedDayIndex] || forecastDays[0];
-  const peakColor = getRiskColor(peakRisk.peakLevel);
-  const activeColor = getRiskColor(activeDay.thermalStress.overallLevel);
+
+  // Semantic badge styles helper
+  const getBadgeStyle = (level: string) => {
+    switch (level) {
+      case "EXTREME":
+        return { bg: "#FEE2E2", text: "#DC2626", border: "#FECACA", color: "#EF4444" };
+      case "VERY HIGH":
+        return { bg: "#FFEDD5", text: "#C2410C", border: "#FED7AA", color: "#EA580C" };
+      case "HIGH":
+        return { bg: "#FFF7ED", text: "#EA580C", border: "#FFEDD5", color: "#F97316" };
+      case "MODERATE":
+        return { bg: "#FEF9C3", text: "#A16207", border: "#FEF08A", color: "#FACC15" };
+      case "LOW":
+      default:
+        return { bg: "#DCFCE7", text: "#15803D", border: "#BBF7D0", color: "#22C55E" };
+    }
+  };
+
+  const peakBadge = getBadgeStyle(peakRisk.peakLevel);
+  const activeBadge = getBadgeStyle(activeDay.thermalStress.overallLevel);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-      {/* ─── 1. Header & Data Provenance ───────────────────────────────────── */}
+    <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem", color: "#102A43" }}>
+      {/* ─── Page Header ──────────────────────────────────────────────────── */}
       <div
         style={{
-          background: "rgba(17, 24, 39, 0.85)",
-          borderRadius: "12px",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          padding: "1.25rem 1.5rem",
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "center",
+          alignItems: "flex-start",
           flexWrap: "wrap",
           gap: "1rem",
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap", marginBottom: "0.35rem" }}>
-            <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#f8fafc", margin: 0 }}>
-              3–5 Day Human Heat Stress Forecast
-            </h2>
-            <span
+          <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", marginBottom: "0.3rem" }}>
+            <h1
               style={{
-                fontSize: "0.68rem",
-                padding: "0.2rem 0.6rem",
-                borderRadius: "4px",
-                backgroundColor: "rgba(239, 68, 68, 0.15)",
-                color: "#f87171",
-                border: "1px solid rgba(239, 68, 68, 0.3)",
+                fontSize: "1.55rem",
                 fontWeight: 800,
-                letterSpacing: "0.04em",
+                color: "#102A43",
+                margin: 0,
+                letterSpacing: "-0.025em",
+                lineHeight: 1.2,
               }}
             >
-              SIMULATED FORECAST DATA • DEMO
-            </span>
+              5-Day Heat Risk Outlook
+            </h1>
             <span
               style={{
                 fontSize: "0.68rem",
-                padding: "0.2rem 0.6rem",
+                padding: "0.15rem 0.5rem",
                 borderRadius: "4px",
-                backgroundColor: "rgba(59, 130, 246, 0.15)",
-                color: "#60a5fa",
-                border: "1px solid rgba(59, 130, 246, 0.3)",
-                fontWeight: 700,
+                backgroundColor: "#F1F5F9",
+                color: "#52667A",
+                border: "1px solid #DCE5ED",
+                fontWeight: 600,
+                letterSpacing: "0.02em",
               }}
             >
-              SIH26083 Step 4
+              SIMULATED FORECAST
             </span>
           </div>
-          <p style={{ fontSize: "0.82rem", color: "#94a3b8", margin: 0, lineHeight: "1.5" }}>
-            Biometeorological projection of human thermal stress calculated from projected air temperature, relative humidity, wind speed, and solar radiation.
+          <p style={{ fontSize: "0.86rem", color: "#52667A", margin: 0, fontWeight: 500 }}>
+            See how human thermal stress is expected to evolve across Mumbai over the next five days.
           </p>
-          <div style={{ fontSize: "0.72rem", color: "#64748b", marginTop: "0.35rem", fontStyle: "italic" }}>
-            Note: Demo forecast values are simulated for prototype demonstration. Production deployment will ingest validated NWP numerical model feeds (IMD-WRF / NCMRWF).
-          </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "0.35rem" }}>
-          <div style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-            Model Run: <strong style={{ color: "#f8fafc" }}>00Z Numerical Cycle</strong>
-          </div>
-          <div style={{ fontSize: "0.72rem", color: "#64748b" }}>
-            Engine: <strong style={{ color: "#38bdf8" }}>calculateThermalStress()</strong> (NOAA HI + sWBGT + UTCI)
-          </div>
-        </div>
-      </div>
-
-      {/* ─── 2. Current Conditions vs Forecast Pipeline Banner ──────────────── */}
-      <div
-        style={{
-          background: "rgba(15, 23, 42, 0.6)",
-          borderRadius: "10px",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          padding: "0.85rem 1.25rem",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-          fontSize: "0.78rem",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <span style={{ color: "#94a3b8", fontWeight: 600 }}>SIH Pipeline Flow:</span>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <span style={{ padding: "2px 8px", borderRadius: "4px", background: "rgba(255,255,255,0.06)", color: "#cbd5e1" }}>
-              1. Current Conditions
-            </span>
-            <span style={{ color: "#64748b" }}>→</span>
-            <span style={{ padding: "2px 8px", borderRadius: "4px", background: "rgba(255,255,255,0.06)", color: "#cbd5e1" }}>
-              2. Human Thermal Stress
-            </span>
-            <span style={{ color: "#64748b" }}>→</span>
-            <span style={{ padding: "2px 8px", borderRadius: "4px", background: "rgba(59, 130, 246, 0.2)", color: "#93c5fd", fontWeight: 700 }}>
-              3. Multi-Day Forecast
-            </span>
-            <span style={{ color: "#64748b" }}>→</span>
-            <span style={{ padding: "2px 8px", borderRadius: "4px", background: `${peakColor}25`, color: peakColor, fontWeight: 800 }}>
-              4. Peak Warning ({peakRisk.peakDay.dayLabel})
-            </span>
-          </div>
-        </div>
-
+        {/* Quick Nav Shortcut to Risk Map */}
         {onNavigateToRiskMap && (
           <button
             onClick={onNavigateToRiskMap}
             style={{
-              background: "rgba(59, 130, 246, 0.15)",
-              border: "1px solid rgba(59, 130, 246, 0.3)",
-              color: "#60a5fa",
-              padding: "0.35rem 0.75rem",
-              borderRadius: "6px",
+              padding: "0.45rem 0.85rem",
+              borderRadius: "8px",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #DCE5ED",
+              color: "#102A43",
+              fontSize: "0.8rem",
+              fontWeight: 600,
               cursor: "pointer",
-              fontSize: "0.72rem",
-              fontWeight: 700,
+              transition: "all 0.15s ease",
+              boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = "#F8FAFC";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "#FFFFFF";
             }}
           >
-            ← Back to Ward Risk Map
+            &larr; View Risk Map
           </button>
         )}
       </div>
 
-      {/* ─── 3. Peak Risk Day Alert Banner ──────────────────────────────────── */}
+      {/* ─── SECTION 1: Forecast Summary Hero Card ────────────────────────── */}
       <div
         style={{
-          background: `linear-gradient(135deg, ${peakColor}18, rgba(15, 23, 42, 0.8))`,
-          borderRadius: "12px",
-          border: `1.5px solid ${peakColor}60`,
-          padding: "1.25rem 1.5rem",
+          backgroundColor: "#FFFFFF",
+          borderRadius: "16px",
+          border: "1px solid #DCE5ED",
+          padding: "1.35rem 1.6rem",
+          boxShadow: "0 2px 12px rgba(16, 42, 67, 0.05)",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           flexWrap: "wrap",
           gap: "1.25rem",
+          position: "relative",
+          overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", alignItems: "flex-start", gap: "1rem" }}>
+        <div style={{ display: "flex", alignItems: "flex-start", gap: "1.1rem", maxWidth: "800px" }}>
           <div
             style={{
               width: "48px",
               height: "48px",
-              borderRadius: "10px",
-              backgroundColor: `${peakColor}25`,
-              border: `1px solid ${peakColor}`,
+              borderRadius: "12px",
+              backgroundColor: peakBadge.bg,
+              border: `1px solid ${peakBadge.border}`,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: "1.5rem",
+              color: peakBadge.color,
               flexShrink: 0,
             }}
           >
-            ⚠️
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m14.14-14.14l-1.41 1.41" />
+              <circle cx="12" cy="12" r="4" />
+            </svg>
           </div>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.25rem" }}>
-              <span style={{ fontSize: "0.75rem", fontWeight: 800, color: peakColor, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                AUTOMATICALLY DETECTED PEAK RISK PERIOD
+            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", marginBottom: "0.25rem" }}>
+              <span style={{ fontSize: "0.7rem", fontWeight: 800, color: peakBadge.color, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                Peak Expected Risk
               </span>
               <span
                 style={{
                   fontSize: "0.68rem",
-                  padding: "1px 6px",
-                  borderRadius: "3px",
-                  backgroundColor: peakColor,
-                  color: "#ffffff",
                   fontWeight: 800,
+                  padding: "0.15rem 0.5rem",
+                  borderRadius: "4px",
+                  backgroundColor: peakBadge.bg,
+                  color: peakBadge.text,
+                  border: `1px solid ${peakBadge.border}`,
                 }}
               >
-                {peakRisk.peakLevel} RISK
+                {peakRisk.peakLevel}
               </span>
             </div>
-            <h3 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#f8fafc", margin: "0 0 0.35rem 0" }}>
-              {peakRisk.headline}
-            </h3>
-            <p style={{ fontSize: "0.82rem", color: "#cbd5e1", margin: 0, maxWidth: "780px", lineHeight: "1.5" }}>
-              {peakRisk.rationale}
+            <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#102A43", margin: "0 0 0.25rem 0" }}>
+              {peakRisk.peakDay.dayName} &bull; {peakRisk.peakDay.date}
+            </h2>
+            <p style={{ fontSize: "0.84rem", color: "#52667A", margin: 0, lineHeight: 1.5 }}>
+              High thermal stress is expected during the next three days, with peak risk on {peakRisk.peakDay.dayName}. Combined temperature of {peakRisk.peakDay.weather.airTemperatureC}°C and {peakRisk.peakDay.weather.relativeHumidityPct}% humidity restricts natural evaporative cooling.
             </p>
           </div>
         </div>
 
         <div
           style={{
-            background: "rgba(15, 23, 42, 0.8)",
-            padding: "0.85rem 1.25rem",
-            borderRadius: "10px",
-            border: `1px solid ${peakColor}40`,
+            backgroundColor: "#F8FAFC",
+            border: "1px solid #DCE5ED",
+            padding: "0.85rem 1.4rem",
+            borderRadius: "12px",
             textAlign: "center",
             minWidth: "160px",
           }}
         >
-          <div style={{ fontSize: "0.7rem", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Peak Stress Score
+          <span style={{ fontSize: "0.68rem", color: "#718096", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", display: "block" }}>
+            Peak Risk Score
+          </span>
+          <div style={{ fontSize: "2rem", fontWeight: 900, color: peakBadge.color, lineHeight: 1.15, margin: "0.2rem 0" }}>
+            {peakRisk.peakScore}
+            <span style={{ fontSize: "0.85rem", color: "#718096", fontWeight: 600 }}> / 100</span>
           </div>
-          <div style={{ fontSize: "1.85rem", fontWeight: 900, color: peakColor, lineHeight: 1.1, margin: "0.25rem 0" }}>
-            {peakRisk.peakScore} <span style={{ fontSize: "0.85rem", color: "#94a3b8", fontWeight: 500 }}>/ 100</span>
-          </div>
-          <div style={{ fontSize: "0.7rem", color: "#e2e8f0" }}>
-            {peakRisk.peakDay.weather.airTemperatureC}°C • {peakRisk.peakDay.weather.relativeHumidityPct}% RH
-          </div>
+          <span style={{ fontSize: "0.72rem", color: "#52667A", fontWeight: 600 }}>
+            {peakRisk.peakDay.weather.airTemperatureC}°C &bull; {peakRisk.peakDay.weather.relativeHumidityPct}% RH
+          </span>
         </div>
       </div>
 
-      {/* ─── 4. 5-Day Thermal Stress Trend Visualization ─────────────────────── */}
-      <div
-        style={{
-          background: "rgba(17, 24, 39, 0.8)",
-          borderRadius: "12px",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          padding: "1.25rem 1.5rem",
-        }}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
-          <div>
-            <h3 style={{ fontSize: "1rem", fontWeight: 800, color: "#f8fafc", margin: 0 }}>
-              5-Day Human Thermal Stress Score Trend (0–100)
-            </h3>
-            <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>
-              Communicates trajectory: warming accumulation → peak thermal stress → coastal moderating trend
-            </span>
-          </div>
-          <div style={{ display: "flex", gap: "0.5rem", fontSize: "0.68rem" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#16a34a" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#16a34a" }}></span> Low (&lt;20)
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#ca8a04" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#ca8a04" }}></span> Mod (20-39)
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#d97706" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#d97706" }}></span> High (40-59)
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#ea580c" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#ea580c" }}></span> V. High (60-79)
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#dc2626" }}>
-              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#dc2626" }}></span> Extreme (≥80)
-            </span>
-          </div>
-        </div>
-
-        {/* SVG Responsive Trend Chart */}
-        <div style={{ width: "100%", overflowX: "auto", paddingTop: "0.5rem" }}>
-          <div style={{ minWidth: "600px", position: "relative" }}>
-            <svg viewBox="0 0 700 180" style={{ width: "100%", height: "auto", overflow: "visible" }}>
-              {/* Background Risk Threshold Bands */}
-              <rect x="50" y="10" width="630" height="30" fill="rgba(220, 38, 38, 0.08)" />
-              <rect x="50" y="40" width="630" height="30" fill="rgba(234, 88, 12, 0.08)" />
-              <rect x="50" y="70" width="630" height="30" fill="rgba(217, 119, 6, 0.08)" />
-              <rect x="50" y="100" width="630" height="30" fill="rgba(202, 138, 4, 0.08)" />
-              <rect x="50" y="130" width="630" height="30" fill="rgba(22, 163, 74, 0.08)" />
-
-              {/* Y Axis Guide Lines & Labels */}
-              {[100, 80, 60, 40, 20, 0].map((val, idx) => {
-                const y = 10 + idx * 30;
-                return (
-                  <g key={val}>
-                    <line x1="50" y1={y} x2="680" y2={y} stroke="rgba(255, 255, 255, 0.08)" strokeDasharray="3 3" />
-                    <text x="42" y={y + 3} fill="#64748b" fontSize="9" textAnchor="end" fontFamily="sans-serif">
-                      {val}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Connecting Trend Polyline */}
-              {(() => {
-                const step = 630 / (forecastDays.length - 1);
-                const points = forecastDays.map((d, i) => {
-                  const x = 50 + i * step;
-                  const y = 160 - (d.thermalStress.overallScore / 100) * 150;
-                  return `${x},${y}`;
-                }).join(" ");
-
-                return (
-                  <>
-                    <polyline
-                      fill="none"
-                      stroke="#38bdf8"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={points}
-                    />
-                    <polyline
-                      fill="none"
-                      stroke="rgba(56, 189, 248, 0.2)"
-                      strokeWidth="10"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      points={points}
-                    />
-                  </>
-                );
-              })()}
-
-              {/* Data Points with Badges */}
-              {forecastDays.map((d, i) => {
-                const step = 630 / (forecastDays.length - 1);
-                const x = 50 + i * step;
-                const score = d.thermalStress.overallScore;
-                const y = 160 - (score / 100) * 150;
-                const color = getRiskColor(d.thermalStress.overallLevel);
-                const isPeak = d.id === peakRisk.peakDay.id;
-                const isSelected = selectedDayIndex === i;
-
-                return (
-                  <g
-                    key={d.id}
-                    onClick={() => setSelectedDayIndex(i)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    {/* Vertical guideline */}
-                    <line x1={x} y1="10" x2={x} y2="160" stroke={isSelected ? "rgba(255,255,255,0.3)" : "rgba(255,255,255,0.04)"} />
-
-                    {/* Outer glow ring for peak */}
-                    {isPeak && (
-                      <circle cx={x} y={y} r="14" fill="none" stroke={color} strokeWidth="2" strokeDasharray="3 2" />
-                    )}
-
-                    {/* Node circle */}
-                    <circle
-                      cx={x}
-                      y={y}
-                      r={isSelected ? "8" : "6"}
-                      fill={color}
-                      stroke="#0f172a"
-                      strokeWidth="2"
-                    />
-
-                    {/* Score Label Box */}
-                    <rect
-                      x={x - 22}
-                      y={y - 28}
-                      width="44"
-                      height="20"
-                      rx="4"
-                      fill="#0f172a"
-                      stroke={color}
-                      strokeWidth="1.5"
-                    />
-                    <text
-                      x={x}
-                      y={y - 14}
-                      fill="#f8fafc"
-                      fontSize="10"
-                      fontWeight="bold"
-                      textAnchor="middle"
-                      fontFamily="sans-serif"
-                    >
-                      {score}
-                    </text>
-
-                    {/* X-axis Day Label */}
-                    <text
-                      x={x}
-                      y="175"
-                      fill={isSelected ? "#f8fafc" : "#94a3b8"}
-                      fontSize="11"
-                      fontWeight={isSelected ? "bold" : "normal"}
-                      textAnchor="middle"
-                      fontFamily="sans-serif"
-                    >
-                      {d.dayLabel.split(" ")[0]}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      {/* ─── 5. 5-Day Forecast Cards ────────────────────────────────────────── */}
+      {/* ─── SECTION 2: 5-Day Forecast Cards ─────────────────────────────── */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "0.85rem" }}>
         {forecastDays.map((f, idx) => {
           const isSelected = selectedDayIndex === idx;
           const isPeak = f.id === peakRisk.peakDay.id;
-          const color = getRiskColor(f.thermalStress.overallLevel);
+          const badge = getBadgeStyle(f.thermalStress.overallLevel);
 
           return (
             <div
               key={f.id}
               onClick={() => setSelectedDayIndex(idx)}
               style={{
-                background: isSelected
-                  ? "rgba(30, 41, 59, 0.95)"
-                  : "rgba(17, 24, 39, 0.7)",
-                borderRadius: "10px",
+                backgroundColor: "#FFFFFF",
+                borderRadius: "14px",
                 border: isSelected
-                  ? `2px solid ${color}`
+                  ? "2px solid #EA580C"
                   : isPeak
-                  ? `1px solid ${color}80`
-                  : "1px solid rgba(255, 255, 255, 0.1)",
-                padding: "1rem",
+                  ? "1.5px solid #EF4444"
+                  : "1px solid #DCE5ED",
+                padding: "1.1rem 1.15rem",
                 cursor: "pointer",
-                transition: "all 0.2s ease",
+                transition: "all 0.18s ease",
+                boxShadow: isSelected
+                  ? "0 4px 14px rgba(234, 88, 12, 0.12)"
+                  : "0 1px 4px rgba(16, 42, 67, 0.04)",
                 display: "flex",
                 flexDirection: "column",
-                gap: "0.6rem",
+                gap: "0.65rem",
                 position: "relative",
+              }}
+              onMouseEnter={(e) => {
+                if (!isSelected) {
+                  e.currentTarget.style.borderColor = "#CBD5E1";
+                  e.currentTarget.style.transform = "translateY(-1px)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isSelected) {
+                  e.currentTarget.style.borderColor = isPeak ? "#EF4444" : "#DCE5ED";
+                  e.currentTarget.style.transform = "translateY(0)";
+                }
               }}
             >
               {isPeak && (
@@ -435,12 +261,12 @@ export default function ForecastAlertsView({
                   style={{
                     position: "absolute",
                     top: "-8px",
-                    right: "10px",
-                    backgroundColor: color,
-                    color: "#ffffff",
-                    fontSize: "0.6rem",
-                    fontWeight: 900,
-                    padding: "2px 6px",
+                    right: "12px",
+                    backgroundColor: "#EF4444",
+                    color: "#FFFFFF",
+                    fontSize: "0.62rem",
+                    fontWeight: 800,
+                    padding: "0.15rem 0.5rem",
                     borderRadius: "4px",
                     letterSpacing: "0.04em",
                   }}
@@ -450,312 +276,711 @@ export default function ForecastAlertsView({
               )}
 
               {/* Day Header */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <div>
-                  <div style={{ fontSize: "0.88rem", fontWeight: 800, color: "#f8fafc" }}>
-                    {f.dayLabel}
-                  </div>
-                  <div style={{ fontSize: "0.68rem", color: "#94a3b8" }}>
-                    {f.dayName} • {f.date}
-                  </div>
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                  <strong style={{ fontSize: "0.95rem", color: "#102A43", fontWeight: 800 }}>
+                    {idx === 0 ? "Today" : f.dayName.slice(0, 3)}
+                  </strong>
+                  <span style={{ fontSize: "0.72rem", color: "#718096", fontWeight: 500 }}>
+                    {f.date.slice(5)}
+                  </span>
                 </div>
               </div>
 
-              {/* Risk Level Badge */}
+              {/* Thermal Stress Score */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                <div>
+                  <span style={{ fontSize: "0.64rem", color: "#718096", fontWeight: 600, textTransform: "uppercase" }}>
+                    Thermal Stress
+                  </span>
+                  <div style={{ fontSize: "1.6rem", fontWeight: 900, color: badge.color, lineHeight: 1.1 }}>
+                    {f.thermalStress.overallScore}
+                    <span style={{ fontSize: "0.75rem", color: "#718096", fontWeight: 600 }}> / 100</span>
+                  </div>
+                </div>
+
+                <span
+                  style={{
+                    fontSize: "0.68rem",
+                    fontWeight: 700,
+                    padding: "0.2rem 0.55rem",
+                    borderRadius: "5px",
+                    backgroundColor: badge.bg,
+                    color: badge.text,
+                    border: `1px solid ${badge.border}`,
+                  }}
+                >
+                  {f.thermalStress.overallLevel}
+                </span>
+              </div>
+
+              {/* Weather Stats */}
               <div
                 style={{
-                  fontSize: "0.68rem",
-                  fontWeight: 800,
-                  padding: "3px 8px",
-                  borderRadius: "4px",
-                  backgroundColor: `${color}20`,
-                  color: color,
-                  border: `1px solid ${color}40`,
+                  borderTop: "1px solid #F1F5F9",
+                  paddingTop: "0.55rem",
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr 1fr",
+                  gap: "0.3rem",
+                  fontSize: "0.72rem",
                   textAlign: "center",
-                  letterSpacing: "0.03em",
                 }}
               >
-                {f.thermalStress.overallLevel} RISK
-              </div>
-
-              {/* Score & Temp */}
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0.2rem 0" }}>
                 <div>
-                  <div style={{ fontSize: "0.62rem", color: "#9ca3af", textTransform: "uppercase" }}>Thermal Stress</div>
-                  <div style={{ fontSize: "1.45rem", fontWeight: 900, color: color }}>
-                    {f.thermalStress.overallScore}
-                    <span style={{ fontSize: "0.75rem", color: "#64748b", fontWeight: 500 }}>/100</span>
-                  </div>
+                  <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Temp</span>
+                  <strong style={{ color: "#102A43" }}>{f.weather.airTemperatureC}°</strong>
                 </div>
-                <div style={{ textAlign: "right" }}>
-                  <div style={{ fontSize: "0.62rem", color: "#9ca3af", textTransform: "uppercase" }}>Air Temp</div>
-                  <div style={{ fontSize: "1.2rem", fontWeight: 800, color: "#f87171" }}>
-                    {f.weather.airTemperatureC}°C
-                  </div>
+                <div>
+                  <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Humidity</span>
+                  <strong style={{ color: "#102A43" }}>{f.weather.relativeHumidityPct}%</strong>
                 </div>
-              </div>
-
-              {/* Weather Inputs */}
-              <div style={{ fontSize: "0.72rem", color: "#94a3b8", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.3rem", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.45rem" }}>
-                <div>RH: <strong style={{ color: "#e2e8f0" }}>{f.weather.relativeHumidityPct}%</strong></div>
-                <div>Wind: <strong style={{ color: "#e2e8f0" }}>{f.weather.windSpeedKmh} km/h</strong></div>
-                <div>Solar: <strong style={{ color: "#e2e8f0" }}>{f.weather.solarRadiationWm2} W/m²</strong></div>
-                <div>HI: <strong style={{ color: color }}>{f.thermalStress.heatIndex.value ? `${f.thermalStress.heatIndex.value.toFixed(1)}°C` : "N/A"}</strong></div>
+                <div>
+                  <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Wind</span>
+                  <strong style={{ color: "#102A43" }}>{f.weather.windSpeedKmh}</strong>
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* ─── 6. Selected Day Diagnostic & Calculated Indices ─────────────────── */}
+      {/* ─── SECTION 3: Human Thermal Stress Trend (Clean SVG Chart) ──────── */}
       <div
         style={{
-          background: "rgba(17, 24, 39, 0.85)",
-          borderRadius: "12px",
-          border: `1.5px solid ${activeColor}50`,
-          padding: "1.5rem",
-          display: "grid",
-          gridTemplateColumns: "1.2fr 1fr",
-          gap: "1.5rem",
+          backgroundColor: "#FFFFFF",
+          borderRadius: "16px",
+          border: "1px solid #DCE5ED",
+          padding: "1.25rem 1.5rem",
+          boxShadow: "0 2px 10px rgba(16, 42, 67, 0.04)",
         }}
       >
-        {/* Left Column: Biometeorology & Why Risk Changes */}
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem", flexWrap: "wrap" }}>
-            <h3 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#f8fafc", margin: 0 }}>
-              {activeDay.dayLabel} Diagnostic &amp; Biometeorological Drivers
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem", flexWrap: "wrap", gap: "0.5rem" }}>
+          <div>
+            <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#102A43", margin: 0 }}>
+              Human Thermal Stress Trend (0–100)
             </h3>
-            <span
-              style={{
-                fontSize: "0.7rem",
-                fontWeight: 800,
-                padding: "2px 8px",
-                borderRadius: "4px",
-                backgroundColor: `${activeColor}20`,
-                color: activeColor,
-                border: `1px solid ${activeColor}40`,
-              }}
-            >
-              {activeDay.thermalStress.overallLevel} RISK ({activeDay.thermalStress.overallScore}/100)
+            <p style={{ fontSize: "0.78rem", color: "#52667A", margin: "0.15rem 0 0 0" }}>
+              Thermal stress is expected to peak on {peakRisk.peakDay.dayName} and remain very high through {forecastDays[2]?.dayName}.
+            </p>
+          </div>
+
+          <div style={{ display: "flex", gap: "0.65rem", fontSize: "0.7rem", alignItems: "center" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#15803D" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#22C55E" }} /> Low (&lt;20)
             </span>
-          </div>
-
-          <p style={{ fontSize: "0.82rem", color: "#cbd5e1", lineHeight: "1.5", margin: "0 0 1rem 0" }}>
-            {activeDay.weather.synopticOverview}
-          </p>
-
-          {/* Meteorological Inputs Summary */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.6rem", marginBottom: "1rem" }}>
-            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.65rem", borderRadius: "8px" }}>
-              <span style={{ fontSize: "0.65rem", color: "#9ca3af", textTransform: "uppercase" }}>Dry-Bulb Air Temp</span>
-              <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#f87171", marginTop: "2px" }}>
-                {activeDay.weather.airTemperatureC} °C
-              </div>
-              <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Min: {activeDay.weather.minTemperatureC}°C</span>
-            </div>
-
-            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.65rem", borderRadius: "8px" }}>
-              <span style={{ fontSize: "0.65rem", color: "#9ca3af", textTransform: "uppercase" }}>Relative Humidity</span>
-              <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#38bdf8", marginTop: "2px" }}>
-                {activeDay.weather.relativeHumidityPct} %
-              </div>
-              <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Moisture burden</span>
-            </div>
-
-            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.65rem", borderRadius: "8px" }}>
-              <span style={{ fontSize: "0.65rem", color: "#9ca3af", textTransform: "uppercase" }}>Wind Velocity</span>
-              <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#34d399", marginTop: "2px" }}>
-                {activeDay.weather.windSpeedKmh} <span style={{ fontSize: "0.7rem", fontWeight: 500 }}>km/h</span>
-              </div>
-              <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Ventilation rate</span>
-            </div>
-
-            <div style={{ background: "rgba(15, 23, 42, 0.7)", padding: "0.65rem", borderRadius: "8px" }}>
-              <span style={{ fontSize: "0.65rem", color: "#9ca3af", textTransform: "uppercase" }}>Solar Radiation</span>
-              <div style={{ fontSize: "1.1rem", fontWeight: 800, color: "#fbbf24", marginTop: "2px" }}>
-                {activeDay.weather.solarRadiationWm2} <span style={{ fontSize: "0.7rem", fontWeight: 500 }}>W/m²</span>
-              </div>
-              <span style={{ fontSize: "0.62rem", color: "#64748b" }}>Radiant load</span>
-            </div>
-          </div>
-
-          {/* Explain Why Risk Changes: Data-Driven Drivers */}
-          <div style={{ background: "rgba(15, 23, 42, 0.6)", borderRadius: "8px", padding: "0.85rem", border: "1px solid rgba(255, 255, 255, 0.06)" }}>
-            <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "#cbd5e1", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.45rem" }}>
-              Why is this forecast day at {activeDay.thermalStress.overallLevel} risk? (Data-Derived Drivers)
-            </div>
-            <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.76rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
-              {activeDay.dominantDrivers.map((driver, idx) => (
-                <li key={idx} style={{ lineHeight: "1.4" }}>
-                  {driver}
-                </li>
-              ))}
-            </ul>
+            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#A16207" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#FACC15" }} /> Mod (20-39)
+            </span>
+            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#C2410C" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#F97316" }} /> High (40-59)
+            </span>
+            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#9A3412" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#EA580C" }} /> V.High (60-79)
+            </span>
+            <span style={{ display: "flex", alignItems: "center", gap: "4px", color: "#DC2626" }}>
+              <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#EF4444" }} /> Extreme (&ge;80)
+            </span>
           </div>
         </div>
 
-        {/* Right Column: Calculated Thermal Stress Indices from calculateThermalStress() */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
-          <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Biometeorological Stress Indices (Calculated via Engine)
-          </div>
+        {/* Clean Responsive SVG Trend Chart */}
+        <div style={{ width: "100%", overflowX: "auto" }}>
+          <div style={{ minWidth: "620px" }}>
+            <svg viewBox="0 0 720 170" style={{ width: "100%", height: "auto", overflow: "visible" }}>
+              {/* Background Reference Bands */}
+              <rect x="50" y="10" width="640" height="28" fill="#FEE2E2" fillOpacity="0.4" />
+              <rect x="50" y="38" width="640" height="28" fill="#FFEDD5" fillOpacity="0.4" />
+              <rect x="50" y="66" width="640" height="28" fill="#FFF7ED" fillOpacity="0.4" />
+              <rect x="50" y="94" width="640" height="28" fill="#FEF9C3" fillOpacity="0.4" />
+              <rect x="50" y="122" width="640" height="28" fill="#DCFCE7" fillOpacity="0.4" />
 
-          {/* Heat Index Card */}
-          <div style={{ background: "rgba(15, 23, 42, 0.7)", borderRadius: "8px", padding: "0.75rem 1rem", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.72rem", color: "#9ca3af", fontWeight: 600 }}>Heat Index (NOAA Rothfusz)</span>
-              <span style={{ fontSize: "0.68rem", color: activeDay.thermalStress.heatIndex.categoryColor, fontWeight: 700 }}>
-                {activeDay.thermalStress.heatIndex.category}
-              </span>
-            </div>
-            <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#f8fafc", margin: "0.2rem 0" }}>
-              {activeDay.thermalStress.heatIndex.value !== null ? `${activeDay.thermalStress.heatIndex.value.toFixed(1)} °C` : "N/A"}
-            </div>
-            <div style={{ fontSize: "0.68rem", color: "#64748b" }}>
-              Calculated from T={activeDay.weather.airTemperatureC}°C &amp; RH={activeDay.weather.relativeHumidityPct}%
-            </div>
-          </div>
+              {/* Y Axis Guide Lines */}
+              {[100, 80, 60, 40, 20, 0].map((val, idx) => {
+                const y = 10 + idx * 28;
+                return (
+                  <g key={val}>
+                    <line x1="50" y1={y} x2="690" y2={y} stroke="#E2E8F0" strokeDasharray="3 3" />
+                    <text x="42" y={y + 3} fill="#718096" fontSize="9" textAnchor="end" fontFamily="inherit" fontWeight="500">
+                      {val}
+                    </text>
+                  </g>
+                );
+              })}
 
-          {/* WBGT Card */}
-          <div style={{ background: "rgba(15, 23, 42, 0.7)", borderRadius: "8px", padding: "0.75rem 1rem", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.72rem", color: "#9ca3af", fontWeight: 600 }}>Wet Bulb Globe Temp (sWBGT)</span>
-              <span style={{ fontSize: "0.68rem", color: activeDay.thermalStress.wbgt.categoryColor, fontWeight: 700 }}>
-                {activeDay.thermalStress.wbgt.category}
-              </span>
-            </div>
-            <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#f8fafc", margin: "0.2rem 0" }}>
-              {activeDay.thermalStress.wbgt.value !== null ? `${activeDay.thermalStress.wbgt.value.toFixed(1)} °C` : "N/A"}
-            </div>
-            <div style={{ fontSize: "0.68rem", color: "#64748b" }}>
-              Outdoor estimate including {activeDay.weather.solarRadiationWm2} W/m² solar load &amp; {activeDay.weather.windSpeedKmh} km/h wind
-            </div>
-          </div>
+              {/* Connecting Polyline */}
+              {(() => {
+                const step = 640 / (forecastDays.length - 1);
+                const points = forecastDays.map((d, i) => {
+                  const x = 50 + i * step;
+                  const y = 150 - (d.thermalStress.overallScore / 100) * 140;
+                  return `${x},${y}`;
+                }).join(" ");
 
-          {/* UTCI Card */}
-          <div style={{ background: "rgba(15, 23, 42, 0.7)", borderRadius: "8px", padding: "0.75rem 1rem", border: "1px solid rgba(255, 255, 255, 0.08)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span style={{ fontSize: "0.72rem", color: "#9ca3af", fontWeight: 600 }}>Universal Thermal Climate Index (UTCI)</span>
-              <span style={{ fontSize: "0.68rem", color: activeDay.thermalStress.utci.categoryColor, fontWeight: 700 }}>
-                {activeDay.thermalStress.utci.category}
-              </span>
-            </div>
-            <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#f8fafc", margin: "0.2rem 0" }}>
-              {activeDay.thermalStress.utci.value !== null ? `${activeDay.thermalStress.utci.value.toFixed(1)} °C` : "N/A"}
-            </div>
-            <div style={{ fontSize: "0.68rem", color: "#64748b" }}>
-              Biometeorological equivalent temperature incorporating multi-node human heat balance
-            </div>
+                return (
+                  <>
+                    <polyline
+                      fill="none"
+                      stroke="#EA580C"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      points={points}
+                    />
+                    <polyline
+                      fill="none"
+                      stroke="rgba(234, 88, 12, 0.15)"
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      points={points}
+                    />
+                  </>
+                );
+              })()}
+
+              {/* Data Points */}
+              {forecastDays.map((d, i) => {
+                const step = 640 / (forecastDays.length - 1);
+                const x = 50 + i * step;
+                const score = d.thermalStress.overallScore;
+                const y = 150 - (score / 100) * 140;
+                const badge = getBadgeStyle(d.thermalStress.overallLevel);
+                const isSelected = selectedDayIndex === i;
+
+                return (
+                  <g
+                    key={d.id}
+                    onClick={() => setSelectedDayIndex(i)}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <line x1={x} y1="10" x2={x} y2="150" stroke={isSelected ? "#CBD5E1" : "#F1F5F9"} strokeWidth={isSelected ? 1.5 : 1} />
+
+                    <circle
+                      cx={x}
+                      y={y}
+                      r={isSelected ? "7" : "5"}
+                      fill={badge.color}
+                      stroke="#FFFFFF"
+                      strokeWidth="2.5"
+                    />
+
+                    {/* Score label badge above point */}
+                    <rect
+                      x={x - 18}
+                      y={y - 24}
+                      width="36"
+                      height="18"
+                      rx="4"
+                      fill="#FFFFFF"
+                      stroke={badge.color}
+                      strokeWidth="1.5"
+                    />
+                    <text
+                      x={x}
+                      y={y - 12}
+                      fill="#102A43"
+                      fontSize="9"
+                      fontWeight="bold"
+                      textAnchor="middle"
+                      fontFamily="inherit"
+                    >
+                      {score}
+                    </text>
+
+                    {/* X-axis Day Label */}
+                    <text
+                      x={x}
+                      y="164"
+                      fill={isSelected ? "#EA580C" : "#52667A"}
+                      fontSize="10"
+                      fontWeight={isSelected ? "bold" : "500"}
+                      textAnchor="middle"
+                      fontFamily="inherit"
+                    >
+                      {i === 0 ? "Today" : d.dayName.slice(0, 3)}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
           </div>
         </div>
       </div>
 
-      {/* ─── 7. Same-Temperature USP Demonstration Card ────────────────────── */}
-      {uspComparison && (
+      {/* ─── SECTION 4 & 5: Weather Drivers & Peak Risk Window ────────────── */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1.3fr 1fr",
+          gap: "1.25rem",
+        }}
+      >
+        {/* Section 4: Weather Drivers Progression */}
         <div
           style={{
-            background: "rgba(15, 23, 42, 0.9)",
-            borderRadius: "12px",
-            border: "1.5px solid rgba(59, 130, 246, 0.35)",
-            padding: "1.25rem 1.5rem",
+            backgroundColor: "#FFFFFF",
+            borderRadius: "16px",
+            border: "1px solid #DCE5ED",
+            padding: "1.25rem 1.4rem",
+            boxShadow: "0 2px 10px rgba(16, 42, 67, 0.04)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.5rem" }}>
-            <span style={{ fontSize: "0.75rem", fontWeight: 800, color: "#60a5fa", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              SIH26083 CORE SCIENTIFIC USP
+          <div style={{ marginBottom: "0.75rem" }}>
+            <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#EA580C", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              Biometeorological Inputs
             </span>
-            <span style={{ fontSize: "0.68rem", padding: "2px 6px", borderRadius: "3px", background: "rgba(59, 130, 246, 0.15)", color: "#93c5fd", fontWeight: 700 }}>
-              Forecast Contrast Proof
-            </span>
+            <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0" }}>
+              Key Weather Drivers Across 5 Days
+            </h3>
+            <p style={{ fontSize: "0.78rem", color: "#52667A", margin: 0 }}>
+              Shows how temperature, humidity, wind, and radiation interact to drive thermal stress.
+            </p>
           </div>
 
-          <h3 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#f8fafc", margin: "0 0 0.5rem 0" }}>
-            Same Ambient Temperature ({uspComparison.temperature}°C) ≠ Same Human Heat Risk
-          </h3>
-
-          <p style={{ fontSize: "0.82rem", color: "#cbd5e1", lineHeight: "1.5", margin: "0 0 1rem 0" }}>
-            {uspComparison.explanation}
-          </p>
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
-            {/* Condition A */}
-            <div style={{ background: "rgba(30, 41, 59, 0.7)", borderRadius: "8px", padding: "1rem", border: `1px solid ${getRiskColor(uspComparison.dayA.thermalStress.overallLevel)}50` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
-                <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#f8fafc" }}>{uspComparison.dayA.dayLabel}</span>
-                <span style={{ fontSize: "0.68rem", fontWeight: 800, color: getRiskColor(uspComparison.dayA.thermalStress.overallLevel) }}>
-                  {uspComparison.dayA.thermalStress.overallLevel} ({uspComparison.dayA.thermalStress.overallScore}/100)
-                </span>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
+            {/* Air Temperature */}
+            <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
+                <span style={{ fontWeight: 700, color: "#102A43" }}>Air Temperature</span>
+                <span style={{ color: "#718096" }}>Peak {peakRisk.peakDay.weather.airTemperatureC}°C</span>
               </div>
-              <div style={{ fontSize: "0.76rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                <div>Air Temperature: <strong style={{ color: "#f87171" }}>{uspComparison.dayA.weather.airTemperatureC}°C</strong></div>
-                <div>Relative Humidity: <strong style={{ color: "#38bdf8" }}>{uspComparison.dayA.weather.relativeHumidityPct}% (Higher Moisture)</strong></div>
-                <div>Wind Speed: <strong style={{ color: "#fb923c" }}>{uspComparison.dayA.weather.windSpeedKmh} km/h (Light / Stagnant)</strong></div>
-                <div>Solar Irradiance: <strong style={{ color: "#fbbf24" }}>{uspComparison.dayA.weather.solarRadiationWm2} W/m²</strong></div>
-                <div style={{ marginTop: "0.3rem", color: "#fca5a5", fontSize: "0.72rem", fontStyle: "italic" }}>
-                  → High humidity + weak airflow traps physiological sweat heat.
-                </div>
+              <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#EF4444" }}>
+                {forecastDays.map((d) => `${d.weather.airTemperatureC}°C`).join(" → ")}
               </div>
             </div>
 
-            {/* Condition B */}
-            <div style={{ background: "rgba(30, 41, 59, 0.7)", borderRadius: "8px", padding: "1rem", border: `1px solid ${getRiskColor(uspComparison.dayB.thermalStress.overallLevel)}50` }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.35rem" }}>
-                <span style={{ fontSize: "0.85rem", fontWeight: 800, color: "#f8fafc" }}>{uspComparison.dayB.dayLabel}</span>
-                <span style={{ fontSize: "0.68rem", fontWeight: 800, color: getRiskColor(uspComparison.dayB.thermalStress.overallLevel) }}>
+            {/* Relative Humidity */}
+            <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
+                <span style={{ fontWeight: 700, color: "#102A43" }}>Relative Humidity</span>
+                <span style={{ color: "#718096" }}>Peak {peakRisk.peakDay.weather.relativeHumidityPct}%</span>
+              </div>
+              <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#0284C7" }}>
+                {forecastDays.map((d) => `${d.weather.relativeHumidityPct}%`).join(" → ")}
+              </div>
+            </div>
+
+            {/* Wind Speed */}
+            <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
+                <span style={{ fontWeight: 700, color: "#102A43" }}>Wind Speed</span>
+                <span style={{ color: "#718096" }}>Lowest {peakRisk.peakDay.weather.windSpeedKmh} km/h</span>
+              </div>
+              <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#15803D" }}>
+                {forecastDays.map((d) => `${d.weather.windSpeedKmh} km/h`).join(" → ")}
+              </div>
+            </div>
+
+            {/* Solar Radiation */}
+            <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
+                <span style={{ fontWeight: 700, color: "#102A43" }}>Solar Radiation</span>
+                <span style={{ color: "#718096" }}>Peak {peakRisk.peakDay.weather.solarRadiationWm2} W/m²</span>
+              </div>
+              <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#D97706" }}>
+                {forecastDays.map((d) => `${d.weather.solarRadiationWm2} W/m²`).join(" → ")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 5: Peak Heat-Risk Window */}
+        <div
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderRadius: "16px",
+            border: "1px solid #DCE5ED",
+            padding: "1.25rem 1.4rem",
+            boxShadow: "0 2px 10px rgba(16, 42, 67, 0.04)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: "0.85rem",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
+              <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#EF4444", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                Critical Timeline
+              </span>
+              <span
+                style={{
+                  fontSize: "0.65rem",
+                  fontWeight: 800,
+                  padding: "0.15rem 0.5rem",
+                  borderRadius: "4px",
+                  backgroundColor: peakBadge.bg,
+                  color: peakBadge.text,
+                }}
+              >
+                {peakRisk.peakLevel}
+              </span>
+            </div>
+
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#102A43", margin: "0 0 0.2rem 0" }}>
+              Peak Heat-Risk Window
+            </h3>
+            <div style={{ fontSize: "0.84rem", fontWeight: 700, color: "#DC2626" }}>
+              {peakRisk.peakDay.dayName}, {peakRisk.peakDay.date} &bull; 1:00 PM – 4:30 PM
+            </div>
+
+            <div style={{ marginTop: "0.85rem" }}>
+              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#102A43", textTransform: "uppercase", display: "block", marginBottom: "0.35rem" }}>
+                Key conditions contributing to elevated thermal stress:
+              </span>
+              <ul style={{ margin: 0, paddingLeft: "1.1rem", fontSize: "0.75rem", color: "#52667A", display: "flex", flexDirection: "column", gap: "0.3rem", lineHeight: 1.45 }}>
+                <li>High coastal relative humidity ({peakRisk.peakDay.weather.relativeHumidityPct}%) sharply suppressing sweat evaporation</li>
+                <li>Stagnant urban canopy airflow ({peakRisk.peakDay.weather.windSpeedKmh} km/h) preventing convective heat removal</li>
+                <li>Intense direct solar irradiance ({peakRisk.peakDay.weather.solarRadiationWm2} W/m²) elevating mean radiant temperature</li>
+                <li>Elevated air temperature ({peakRisk.peakDay.weather.airTemperatureC}°C) exceeding human physiological threshold</li>
+              </ul>
+            </div>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: "#FFF7ED",
+              border: "1px solid #FED7AA",
+              borderRadius: "8px",
+              padding: "0.65rem 0.85rem",
+              fontSize: "0.74rem",
+              color: "#9A3412",
+              fontWeight: 600,
+            }}
+          >
+            ⚠️ Authorities should issue advisories 24 hours prior to the peak window.
+          </div>
+        </div>
+      </div>
+
+      {/* ─── SECTION 6: Selected Day Diagnostics (Thermal Stress Indices) ─── */}
+      <div
+        style={{
+          backgroundColor: "#FFFFFF",
+          borderRadius: "16px",
+          border: `1.5px solid ${activeBadge.border}`,
+          padding: "1.25rem 1.4rem",
+          boxShadow: "0 2px 10px rgba(16, 42, 67, 0.04)",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem", flexWrap: "wrap", gap: "0.5rem" }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#718096", textTransform: "uppercase" }}>
+                Selected Day Details
+              </span>
+              <span
+                style={{
+                  fontSize: "0.65rem",
+                  fontWeight: 800,
+                  padding: "0.15rem 0.5rem",
+                  borderRadius: "4px",
+                  backgroundColor: activeBadge.bg,
+                  color: activeBadge.text,
+                }}
+              >
+                {activeDay.thermalStress.overallLevel} RISK
+              </span>
+            </div>
+            <h3 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0 0 0" }}>
+              {activeDay.dayLabel} ({activeDay.dayName} &bull; {activeDay.date})
+            </h3>
+          </div>
+
+          <div style={{ fontSize: "0.78rem", color: "#52667A" }}>
+            Click any day card above to inspect indices
+          </div>
+        </div>
+
+        {/* 3 Human Thermal Stress Indices */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.75rem", marginBottom: "0.85rem" }}>
+          {/* Heat Index */}
+          <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.75rem 0.95rem", borderRadius: "10px" }}>
+            <span style={{ fontSize: "0.7rem", color: "#718096", fontWeight: 600, display: "block" }}>
+              Heat Index (NOAA Rothfusz)
+            </span>
+            <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0" }}>
+              {activeDay.thermalStress.heatIndex.value !== null ? `${activeDay.thermalStress.heatIndex.value.toFixed(1)} °C` : "N/A"}
+            </div>
+            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#EA580C" }}>
+              {activeDay.thermalStress.heatIndex.category}
+            </span>
+          </div>
+
+          {/* WBGT */}
+          <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.75rem 0.95rem", borderRadius: "10px" }}>
+            <span style={{ fontSize: "0.7rem", color: "#718096", fontWeight: 600, display: "block" }}>
+              Wet Bulb Globe Temp (Outdoor sWBGT)
+            </span>
+            <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0" }}>
+              {activeDay.thermalStress.wbgt.value !== null ? `${activeDay.thermalStress.wbgt.value.toFixed(1)} °C` : "N/A"}
+            </div>
+            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#EA580C" }}>
+              {activeDay.thermalStress.wbgt.category}
+            </span>
+          </div>
+
+          {/* UTCI */}
+          <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.75rem 0.95rem", borderRadius: "10px" }}>
+            <span style={{ fontSize: "0.7rem", color: "#718096", fontWeight: 600, display: "block" }}>
+              Universal Thermal Climate Index (UTCI)
+            </span>
+            <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0" }}>
+              {activeDay.thermalStress.utci.value !== null ? `${activeDay.thermalStress.utci.value.toFixed(1)} °C` : "N/A"}
+            </div>
+            <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#EA580C" }}>
+              {activeDay.thermalStress.utci.category}
+            </span>
+          </div>
+        </div>
+
+        {/* Synoptic Overview & Weather Note */}
+        <p style={{ fontSize: "0.8rem", color: "#52667A", lineHeight: 1.5, margin: 0 }}>
+          <strong>Meteorological Overview:</strong> {activeDay.weather.synopticOverview}
+        </p>
+      </div>
+
+      {/* ─── SECTION 7: Same-Temperature USP Comparison ───────────────────── */}
+      {uspComparison && (
+        <div
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderRadius: "16px",
+            border: "1px solid #DCE5ED",
+            padding: "1.25rem 1.4rem",
+            boxShadow: "0 2px 10px rgba(16, 42, 67, 0.04)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem" }}>
+            <div>
+              <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#EA580C", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                Core Thermal Stress Story
+              </span>
+              <h3 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#102A43", margin: "0.15rem 0" }}>
+                Same Ambient Temperature ({uspComparison.temperature}°C) &ne; Same Human Heat Risk
+              </h3>
+            </div>
+            <span style={{ fontSize: "0.68rem", color: "#718096" }}>
+              Temporal forecast proof
+            </span>
+          </div>
+
+          <p style={{ fontSize: "0.78rem", color: "#52667A", margin: "0 0 0.85rem 0", lineHeight: 1.5 }}>
+            {uspComparison.explanation}
+          </p>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>
+            {/* Day A: High Stress */}
+            <div style={{ backgroundColor: "#FFF5F5", border: "1px solid #FED7D7", borderRadius: "10px", padding: "0.75rem 0.85rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
+                <strong style={{ fontSize: "0.84rem", color: "#991B1B" }}>{uspComparison.dayA.dayLabel}</strong>
+                <span style={{ fontSize: "0.65rem", padding: "1px 5px", borderRadius: "3px", backgroundColor: "#FEE2E2", color: "#DC2626", fontWeight: 800 }}>
+                  {uspComparison.dayA.thermalStress.overallLevel} ({uspComparison.dayA.thermalStress.overallScore}/100)
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: "0.5rem", fontSize: "0.72rem", color: "#991B1B" }}>
+                <span>Temp: <strong>{uspComparison.dayA.weather.airTemperatureC}°C</strong></span>
+                <span>RH: <strong>{uspComparison.dayA.weather.relativeHumidityPct}% (Higher)</strong></span>
+                <span>Wind: <strong>{uspComparison.dayA.weather.windSpeedKmh} km/h (Light)</strong></span>
+              </div>
+              <div style={{ fontSize: "0.7rem", color: "#7F1D1D", marginTop: "0.25rem" }}>
+                &rarr; High humidity + calm wind suppresses physiological sweat evaporation.
+              </div>
+            </div>
+
+            {/* Day B: Moderate/Lower Stress */}
+            <div style={{ backgroundColor: "#F0FDF4", border: "1px solid #BBF7D0", borderRadius: "10px", padding: "0.75rem 0.85rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.3rem" }}>
+                <strong style={{ fontSize: "0.84rem", color: "#166534" }}>{uspComparison.dayB.dayLabel}</strong>
+                <span style={{ fontSize: "0.65rem", padding: "1px 5px", borderRadius: "3px", backgroundColor: "#DCFCE7", color: "#15803D", fontWeight: 800 }}>
                   {uspComparison.dayB.thermalStress.overallLevel} ({uspComparison.dayB.thermalStress.overallScore}/100)
                 </span>
               </div>
-              <div style={{ fontSize: "0.76rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                <div>Air Temperature: <strong style={{ color: "#f87171" }}>{uspComparison.dayB.weather.airTemperatureC}°C</strong></div>
-                <div>Relative Humidity: <strong style={{ color: "#38bdf8" }}>{uspComparison.dayB.weather.relativeHumidityPct}% (Lower Moisture)</strong></div>
-                <div>Wind Speed: <strong style={{ color: "#34d399" }}>{uspComparison.dayB.weather.windSpeedKmh} km/h (Active Breeze)</strong></div>
-                <div>Solar Irradiance: <strong style={{ color: "#fbbf24" }}>{uspComparison.dayB.weather.solarRadiationWm2} W/m²</strong></div>
-                <div style={{ marginTop: "0.3rem", color: "#86efac", fontSize: "0.72rem", fontStyle: "italic" }}>
-                  → Marine breeze onset + drier air restores evaporative cooling.
-                </div>
+              <div style={{ display: "flex", gap: "0.5rem", fontSize: "0.72rem", color: "#166534" }}>
+                <span>Temp: <strong>{uspComparison.dayB.weather.airTemperatureC}°C</strong></span>
+                <span>RH: <strong>{uspComparison.dayB.weather.relativeHumidityPct}% (Lower)</strong></span>
+                <span>Wind: <strong>{uspComparison.dayB.weather.windSpeedKmh} km/h (Breeze)</strong></span>
+              </div>
+              <div style={{ fontSize: "0.7rem", color: "#14532D", marginTop: "0.25rem" }}>
+                &rarr; Marine breeze onset and lower humidity restore natural body cooling.
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ─── 8. IMD Heatwave Warning Reference Criteria ─────────────────────── */}
+      {/* ─── SECTION 8 & 9: Risk Interpretation, Recommended Actions & Links ── */}
       <div
         style={{
-          background: "rgba(15, 23, 42, 0.6)",
-          borderRadius: "10px",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          padding: "1rem 1.25rem",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.6rem",
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "1.25rem",
         }}
       >
-        <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-          IMD Heatwave Warning Criteria (Coastal Stations Reference)
+        {/* Risk Interpretation: What This Means */}
+        <div
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderRadius: "16px",
+            border: "1px solid #DCE5ED",
+            padding: "1.25rem 1.4rem",
+            boxShadow: "0 2px 10px rgba(16, 42, 67, 0.04)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: "0.85rem",
+          }}
+        >
+          <div>
+            <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#102A43", textTransform: "uppercase" }}>
+              Decision Support
+            </span>
+            <h4 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#102A43", margin: "0.2rem 0" }}>
+              What This Means
+            </h4>
+            <p style={{ fontSize: "0.82rem", color: "#52667A", lineHeight: 1.5, margin: 0 }}>
+              High to extreme human thermal stress is expected for the next three days. Outdoor workers, elderly people, and children should receive additional protection during peak afternoon periods (1:00 PM – 4:30 PM). Strenuous outdoor labor should be rescheduled to morning hours.
+            </p>
+          </div>
+
+          <div
+            style={{
+              backgroundColor: "#F8FAFC",
+              border: "1px solid #E2E8F0",
+              borderRadius: "8px",
+              padding: "0.65rem 0.85rem",
+              fontSize: "0.72rem",
+              color: "#718096",
+            }}
+          >
+            ℹ️ <em>Data Transparency Note:</em> Forecast weather inputs are currently simulated for demonstration. Thermal stress indices (Heat Index, WBGT, UTCI) are calculated from these inputs via the validated engine.
+          </div>
         </div>
 
-        <div style={{ fontSize: "0.72rem", color: "#94a3b8", display: "flex", flexDirection: "column", gap: "0.4rem" }}>
-          <div style={{ display: "flex", gap: "6px" }}>
-            <strong style={{ color: "#34d399", minWidth: "60px" }}>Green:</strong>
-            <span>Normal temperature (&lt; 35°C or departure &lt; +4.5°C). No operational action required.</span>
-          </div>
-          <div style={{ display: "flex", gap: "6px" }}>
-            <strong style={{ color: "#facc15", minWidth: "60px" }}>Yellow:</strong>
-            <span>Heat alert (Max temp &ge; 37°C or departure +4.5°C to +6.4°C for 2 consecutive days).</span>
-          </div>
-          <div style={{ display: "flex", gap: "6px" }}>
-            <strong style={{ color: "#fb923c", minWidth: "60px" }}>Orange:</strong>
-            <span>Severe Heat Alert (Max temp &ge; 37°C with high coastal humidity, Heat Index &gt; 45°C).</span>
-          </div>
-          <div style={{ display: "flex", gap: "6px" }}>
-            <strong style={{ color: "#dc2626", minWidth: "60px" }}>Red:</strong>
-            <span>Extreme Heatwave Emergency (Severe heatwave persisting &gt; 3 days, departure &gt; +6.5°C).</span>
-          </div>
-        </div>
+        {/* Recommended Actions & Navigation */}
+        <div
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderRadius: "16px",
+            border: "1px solid #DCE5ED",
+            padding: "1.25rem 1.4rem",
+            boxShadow: "0 2px 10px rgba(16, 42, 67, 0.04)",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            gap: "0.85rem",
+          }}
+        >
+          <div>
+            <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#102A43", textTransform: "uppercase" }}>
+              Operational Mitigation
+            </span>
+            <h4 style={{ fontSize: "1.05rem", fontWeight: 800, color: "#102A43", margin: "0.2rem 0 0.65rem 0" }}>
+              Recommended Precautions
+            </h4>
 
-        <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.5rem", fontSize: "0.68rem", color: "#64748b" }}>
-          [SIH26083 Automated IMD &amp; NDMA Early Warning Transmission Pipeline • Numerical Forecast Horizon: 120 Hours]
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", fontSize: "0.78rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                <span>⏱️</span>
+                <span style={{ color: "#102A43" }}><strong>Reduce strenuous outdoor exposure:</strong> Limit heavy labor during 1:00 PM – 4:30 PM.</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                <span>💧</span>
+                <span style={{ color: "#102A43" }}><strong>Increase drinking water access:</strong> Set up hydrated shaded points at worksites.</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                <span>👵</span>
+                <span style={{ color: "#102A43" }}><strong>Prioritize vulnerable groups:</strong> Check on elderly citizens and informal settlements.</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
+                <span>🌳</span>
+                <span style={{ color: "#102A43" }}><strong>Deploy temporary cooling:</strong> Open public misting shelters and transit shade corridors.</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Action Links */}
+          <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", borderTop: "1px solid #F1F5F9", paddingTop: "0.75rem" }}>
+            {onNavigateToRiskMap && (
+              <button
+                onClick={onNavigateToRiskMap}
+                style={{
+                  flex: 1,
+                  padding: "0.45rem 0.65rem",
+                  borderRadius: "7px",
+                  backgroundColor: "#F8FAFC",
+                  border: "1px solid #DCE5ED",
+                  color: "#102A43",
+                  fontSize: "0.76rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Risk Map &rarr;
+              </button>
+            )}
+
+            {onNavigateToVulnerability && (
+              <button
+                onClick={onNavigateToVulnerability}
+                style={{
+                  flex: 1,
+                  padding: "0.45rem 0.65rem",
+                  borderRadius: "7px",
+                  backgroundColor: "#F8FAFC",
+                  border: "1px solid #DCE5ED",
+                  color: "#102A43",
+                  fontSize: "0.76rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                People at Risk &rarr;
+              </button>
+            )}
+
+            {onNavigateToAlerts && (
+              <button
+                onClick={onNavigateToAlerts}
+                style={{
+                  flex: 1,
+                  padding: "0.45rem 0.65rem",
+                  borderRadius: "7px",
+                  backgroundColor: "#F8FAFC",
+                  border: "1px solid #DCE5ED",
+                  color: "#102A43",
+                  fontSize: "0.76rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Alerts &rarr;
+              </button>
+            )}
+
+            {onNavigateToMitigation && (
+              <button
+                onClick={onNavigateToMitigation}
+                style={{
+                  flex: 1,
+                  padding: "0.45rem 0.65rem",
+                  borderRadius: "7px",
+                  backgroundColor: "#FFF7ED",
+                  border: "1px solid #FFEDD5",
+                  color: "#EA580C",
+                  fontSize: "0.76rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Action Plan &rarr;
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
