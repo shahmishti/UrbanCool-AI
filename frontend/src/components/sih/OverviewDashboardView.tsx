@@ -623,7 +623,7 @@ export default function OverviewDashboardView({
                     </h3>
                     <div style={{ marginTop: "0.3rem" }}>
                       <span
-                        style={{
+                        style={{  
                           fontSize: "0.68rem",
                           fontWeight: 700,
                           color: "#DC2626",

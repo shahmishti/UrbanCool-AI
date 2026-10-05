@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { MapContainer, TileLayer, CircleMarker, Polygon, Popup, LayerGroup, useMap } from "react-leaflet";
 import type { LocationRiskFeature } from "@/services/risk-map/risk-map-types";
 import { buildLocationHeatRiskContext } from "@/services/vulnerability/vulnerability-service";
@@ -25,6 +25,7 @@ interface HeatRiskMapProps {
 
 function MapController({ selectedFeature }: { selectedFeature: LocationRiskFeature | null }) {
   const map = useMap();
+  const isInitialMount = useRef(true);
 
   useEffect(() => {
     map.invalidateSize();
@@ -37,9 +38,15 @@ function MapController({ selectedFeature }: { selectedFeature: LocationRiskFeatu
   }, [map]);
 
   useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      // Start with initial overview showing all Mumbai risk grid cells
+      map.setView([19.085, 72.88], 11);
+      return;
+    }
     if (selectedFeature) {
-      map.flyTo([selectedFeature.latitude, selectedFeature.longitude], 12.5, {
-        duration: 0.8,
+      map.flyTo([selectedFeature.latitude, selectedFeature.longitude], Math.max(map.getZoom(), 12), {
+        duration: 0.6,
       });
     }
   }, [selectedFeature, map]);
@@ -55,7 +62,7 @@ export default function HeatRiskMapComponent({
   onMapModeChange,
   hotspots,
 }: HeatRiskMapProps) {
-  const mumbaiCenter: [number, number] = [19.076, 72.8777];
+  const mumbaiCenter: [number, number] = [19.085, 72.88];
 
   // Map backend hotspots for quick lookup of NDVI/NDBI/NDWI if available
   const hotspotIndex = useMemo(() => {
@@ -96,27 +103,27 @@ export default function HeatRiskMapComponent({
   const getNdviColor = (feat: LocationRiskFeature) => {
     const h = hotspotIndex.get(feat.id);
     const ndvi = h?.ndvi ?? (feat.riskDrivers.some((d) => d.includes("canopy") || d.includes("ventilation")) ? 0.08 : 0.22);
-    if (ndvi >= 0.35) return "#15803D"; // Dense vegetation
-    if (ndvi >= 0.22) return "#22C55E"; // Moderate
-    if (ndvi >= 0.12) return "#EAB308"; // Sparse / Stressed
-    return "#B45309"; // Very low / Barren / Built
+    if (ndvi >= 0.35) return "#15803D";
+    if (ndvi >= 0.22) return "#22C55E";
+    if (ndvi >= 0.12) return "#EAB308";
+    return "#B45309";
   };
 
   const getNdbiColor = (feat: LocationRiskFeature) => {
     const h = hotspotIndex.get(feat.id);
     const ndbi = h?.ndbi ?? (feat.riskDrivers.some((d) => d.includes("ventilation") || d.includes("tin roof")) ? 0.18 : 0.02);
-    if (ndbi >= 0.14) return "#DC2626"; // Dense built-up
-    if (ndbi >= 0.05) return "#EA580C"; // High built-up
-    if (ndbi >= -0.05) return "#FACC15"; // Moderate
-    return "#94A3B8"; // Low built-up
+    if (ndbi >= 0.14) return "#DC2626";
+    if (ndbi >= 0.05) return "#EA580C";
+    if (ndbi >= -0.05) return "#FACC15";
+    return "#94A3B8";
   };
 
   const getNdwiColor = (feat: LocationRiskFeature) => {
     const h = hotspotIndex.get(feat.id);
     const ndwi = h?.ndwi ?? (feat.riskDrivers.some((d) => d.includes("marine") || d.includes("coastal")) ? 0.12 : -0.15);
-    if (ndwi >= 0.08) return "#0284C7"; // Water body / Coastline
-    if (ndwi >= -0.05) return "#0D9488"; // Moisture buffer
-    return "#94A3B8"; // Dry inland
+    if (ndwi >= 0.08) return "#0284C7";
+    if (ndwi >= -0.05) return "#0D9488";
+    return "#94A3B8";
   };
 
   // Resolve color depending on active layer
@@ -219,7 +226,7 @@ export default function HeatRiskMapComponent({
         })}
       </div>
 
-      {/* Leaflet Map Canvas */}
+      {/* Leaflet Map Canvas with reliable OpenStreetMap basemap */}
       <MapContainer
         center={mumbaiCenter}
         zoom={11}
@@ -228,10 +235,10 @@ export default function HeatRiskMapComponent({
       >
         <MapController selectedFeature={selectedFeature} />
 
-        {/* Clean, high-contrast light cartographic base tiles */}
+        {/* Reliable, public OpenStreetMap tile layer without API key requirements */}
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={18}
         />
 
@@ -253,10 +260,10 @@ export default function HeatRiskMapComponent({
                 <Polygon
                   positions={polygonCoords}
                   pathOptions={{
-                    color: isSelected ? "#0284C7" : displayColor,
-                    weight: isSelected ? 3 : 1.4,
+                    color: isSelected ? "#EF4444" : displayColor,
+                    weight: isSelected ? 3.5 : 1.4,
                     fillColor: displayColor,
-                    fillOpacity: isSelected ? 0.55 : 0.35,
+                    fillOpacity: isSelected ? 0.65 : 0.38,
                   }}
                   eventHandlers={{
                     click: () => onSelectFeature(feat),
@@ -266,12 +273,12 @@ export default function HeatRiskMapComponent({
 
               <CircleMarker
                 center={[feat.latitude, feat.longitude]}
-                radius={isSelected ? 9 : 5.5}
+                radius={isSelected ? 10 : 5.5}
                 pathOptions={{
                   fillColor: displayColor,
                   fillOpacity: 0.95,
-                  color: isSelected ? "#0F172A" : "#FFFFFF",
-                  weight: isSelected ? 2.5 : 1,
+                  color: isSelected ? "#EF4444" : "#FFFFFF",
+                  weight: isSelected ? 3.5 : 1.2,
                 }}
                 eventHandlers={{
                   click: () => onSelectFeature(feat),
