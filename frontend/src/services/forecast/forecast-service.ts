@@ -127,6 +127,7 @@ export function getForecastThermalStress(
         solarRadiationWm2: item.solarRadiationWm2,
         minTemperatureC: item.minTemperatureC,
         synopticOverview: item.synopticOverview,
+        provenance: item.provenance,
       },
       thermalStress: {
         heatIndex: stressResult.heatIndex,
@@ -206,7 +207,7 @@ export function getForecastThermalStress(
     peakRisk,
     trendDirection,
     uspComparison,
-    generatedAt: "2026-10-04T00:00:00Z (Model Run 00Z)",
+    generatedAt: "2026-10-05T00:00:00Z (Updated 05 Oct 2026)",
     isDemoData: true,
   };
 }

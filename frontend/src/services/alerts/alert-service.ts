@@ -145,7 +145,7 @@ const HIGH_RISK_WARD_ANCHORS = [
  */
 export function generateEarlyWarnings(): EarlyWarningDashboardData {
   const forecastSummary = getForecastThermalStress();
-  const currentDate = "2026-10-04"; // Prototype reference date
+  const currentDate = "2026-10-05"; // Prototype reference date (Today)
 
   const activeAlerts: HeatAlertRecord[] = [];
   const upcomingAlerts: HeatAlertRecord[] = [];
@@ -325,7 +325,7 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
     pastAlerts,
     peakWarning,
     alertThresholdScore: HEAT_ALERT_SCORE_THRESHOLD,
-    generatedAt: "2026-10-04T00:00:00Z (00Z Automated Cycle)",
+    generatedAt: "2026-10-05T00:00:00Z (00Z Automated Cycle)",
     isDemoData: true,
   };
 }

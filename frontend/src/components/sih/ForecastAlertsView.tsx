@@ -81,6 +81,20 @@ export default function ForecastAlertsView({
                 fontSize: "0.68rem",
                 padding: "0.15rem 0.5rem",
                 borderRadius: "4px",
+                backgroundColor: "#EFF6FF",
+                color: "#1D4ED8",
+                border: "1px solid #BFDBFE",
+                fontWeight: 700,
+                letterSpacing: "0.02em",
+              }}
+            >
+              WEATHER FORECAST INPUT
+            </span>
+            <span
+              style={{
+                fontSize: "0.68rem",
+                padding: "0.15rem 0.5rem",
+                borderRadius: "4px",
                 backgroundColor: "#F1F5F9",
                 color: "#52667A",
                 border: "1px solid #DCE5ED",
@@ -88,12 +102,16 @@ export default function ForecastAlertsView({
                 letterSpacing: "0.02em",
               }}
             >
-              SIMULATED FORECAST
+              SIMULATED SNAPSHOT
             </span>
           </div>
-          <p style={{ fontSize: "0.86rem", color: "#52667A", margin: 0, fontWeight: 500 }}>
+          <p style={{ fontSize: "0.86rem", color: "#52667A", margin: "0 0 0.25rem 0", fontWeight: 500 }}>
             See how human thermal stress is expected to evolve across Mumbai over the next five days.
           </p>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.74rem", color: "#64748B" }}>
+            <span style={{ display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#2563EB" }} />
+            <span>Forecast temperatures based on current Mumbai weather forecast data; updated 05 Oct 2026.</span>
+          </div>
         </div>
 
         {/* Quick Nav Shortcut to Risk Map */}
@@ -184,7 +202,7 @@ export default function ForecastAlertsView({
               {peakRisk.peakDay.dayName} &bull; {peakRisk.peakDay.date}
             </h2>
             <p style={{ fontSize: "0.84rem", color: "#52667A", margin: 0, lineHeight: 1.5 }}>
-              High thermal stress is expected during the next three days, with peak risk on {peakRisk.peakDay.dayName}. Combined temperature of {peakRisk.peakDay.weather.airTemperatureC}°C and {peakRisk.peakDay.weather.relativeHumidityPct}% humidity restricts natural evaporative cooling.
+              High thermal stress is projected across the 5-day horizon, with peak risk on {peakRisk.peakDay.dayName} ({peakRisk.peakDay.date}). Combined forecast temperature of {peakRisk.peakDay.weather.airTemperatureC}°C and {peakRisk.peakDay.weather.relativeHumidityPct}% humidity restricts natural evaporative cooling.
             </p>
           </div>
         </div>
@@ -280,8 +298,8 @@ export default function ForecastAlertsView({
                   <strong style={{ fontSize: "0.95rem", color: "#102A43", fontWeight: 800 }}>
                     {idx === 0 ? "Today" : f.dayName.slice(0, 3)}
                   </strong>
-                  <span style={{ fontSize: "0.72rem", color: "#718096", fontWeight: 500 }}>
-                    {f.date.slice(5)}
+                  <span style={{ fontSize: "0.74rem", color: "#718096", fontWeight: 600 }}>
+                    {`Oct ${parseInt(f.date.slice(8), 10)}`}
                   </span>
                 </div>
               </div>
@@ -359,7 +377,7 @@ export default function ForecastAlertsView({
               Human Thermal Stress Trend (0–100)
             </h3>
             <p style={{ fontSize: "0.78rem", color: "#52667A", margin: "0.15rem 0 0 0" }}>
-              Thermal stress is expected to peak on {peakRisk.peakDay.dayName} and remain very high through {forecastDays[2]?.dayName}.
+              Thermal stress is projected across 5 days, reaching peak risk on {peakRisk.peakDay.dayName} ({peakRisk.peakScore}/100) and moderating as coastal ventilation shifts.
             </p>
           </div>
 
@@ -496,7 +514,7 @@ export default function ForecastAlertsView({
                       textAnchor="middle"
                       fontFamily="inherit"
                     >
-                      {i === 0 ? "Today" : d.dayName.slice(0, 3)}
+                      {i === 0 ? "Today (Oct 5)" : `${d.dayName.slice(0, 3)} (Oct ${parseInt(d.date.slice(8), 10)})`}
                     </text>
                   </g>
                 );
@@ -540,7 +558,7 @@ export default function ForecastAlertsView({
             {/* Air Temperature */}
             <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.65rem 0.85rem", borderRadius: "10px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.74rem", marginBottom: "0.2rem" }}>
-                <span style={{ fontWeight: 700, color: "#102A43" }}>Air Temperature</span>
+                <span style={{ fontWeight: 700, color: "#102A43" }}>Air Temperature (Weather Forecast Input)</span>
                 <span style={{ color: "#718096" }}>Peak {peakRisk.peakDay.weather.airTemperatureC}°C</span>
               </div>
               <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "#EF4444" }}>
@@ -838,7 +856,7 @@ export default function ForecastAlertsView({
               What This Means
             </h4>
             <p style={{ fontSize: "0.82rem", color: "#52667A", lineHeight: 1.5, margin: 0 }}>
-              High to extreme human thermal stress is expected for the next three days. Outdoor workers, elderly people, and children should receive additional protection during peak afternoon periods (1:00 PM – 4:30 PM). Strenuous outdoor labor should be rescheduled to morning hours.
+              High to extreme human thermal stress is projected across the forecast period, peaking on {peakRisk.peakDay.dayName} ({peakRisk.peakDay.date}). Outdoor workers, elderly people, and children should receive additional protection during peak afternoon periods (1:00 PM – 4:30 PM). Strenuous outdoor labor should be rescheduled to morning hours.
             </p>
           </div>
 
@@ -849,10 +867,11 @@ export default function ForecastAlertsView({
               borderRadius: "8px",
               padding: "0.65rem 0.85rem",
               fontSize: "0.72rem",
-              color: "#718096",
+              color: "#52667A",
+              lineHeight: 1.45,
             }}
           >
-            ℹ️ <em>Data Transparency Note:</em> Forecast weather inputs are currently simulated for demonstration. Thermal stress indices (Heat Index, WBGT, UTCI) are calculated from these inputs via the validated engine.
+            <strong>Data Provenance &amp; Model Separation:</strong> Forecast temperatures (34°C &rarr; 33°C &rarr; 36°C &rarr; 37°C &rarr; 36°C) are based on current Mumbai weather forecast data; updated 05 Oct 2026. Human thermal stress indices (Heat Index, WBGT, UTCI) and composite risk scores are derived biometeorological intelligence computed by HeatWatch&apos;s multi-parameter engine.
           </div>
         </div>
 

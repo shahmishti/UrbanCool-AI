@@ -141,7 +141,7 @@ export default function OverviewDashboardView({
       else if (idx === 3) dayName = "Thu";
       else if (idx === 4) dayName = "Fri";
 
-      const datePart = f.date ? f.date.split("-").slice(1).join("/") : `Oct 0${4 + idx}`;
+      const datePart = f.date ? f.date.split("-").slice(1).join("/") : `10/${String(5 + idx).padStart(2, "0")}`;
       const [m, d] = datePart.split("/");
       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const formattedDate = `${months[parseInt(m, 10) - 1] || "Oct"} ${d.padStart(2, "0")}`;
@@ -804,7 +804,7 @@ export default function OverviewDashboardView({
               </svg>
             </div>
             <p style={{ margin: 0, fontSize: "0.74rem", color: "#334155", lineHeight: 1.35, fontWeight: 500 }}>
-              High heat stress expected for the next 3 days, with peak risk on Tuesday.
+              High heat stress projected across the 5-day horizon, with peak risk on {forecastSummary.peakRisk.peakDay.dayName} ({forecastSummary.peakRisk.peakScore}/100).
             </p>
           </div>
         </div>
