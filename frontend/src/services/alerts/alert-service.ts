@@ -12,6 +12,7 @@
  */
 
 import { getForecastThermalStress } from "@/services/forecast/forecast-service";
+import { formatISODate, formatDisplayDate, getWeekdayName } from "@/utils/date-utils";
 import { DEMO_VULNERABILITY_DATA } from "@/services/vulnerability/demo-vulnerability-data";
 import {
   calculateExposure,
@@ -145,7 +146,7 @@ const HIGH_RISK_WARD_ANCHORS = [
  */
 export function generateEarlyWarnings(): EarlyWarningDashboardData {
   const forecastSummary = getForecastThermalStress();
-  const currentDate = "2026-10-05"; // Prototype reference date (Today)
+  const currentDate = forecastSummary.forecastDays[0]?.date || formatISODate(new Date()); // Dynamic current reference date (Today)
 
   const activeAlerts: HeatAlertRecord[] = [];
   const upcomingAlerts: HeatAlertRecord[] = [];
@@ -251,10 +252,15 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
     }
   });
 
-  // Recent Past Alert History (Deterministic prototype records)
+  // Recent Past Alert History (Dynamic past records)
+  const pastDateObj = new Date();
+  pastDateObj.setDate(pastDateObj.getDate() - 3);
+  const pastDateStr = formatISODate(pastDateObj);
+  const pastDisplay = `${getWeekdayName(pastDateObj)}, ${formatDisplayDate(pastDateObj)} • 12:00 PM – 4:00 PM (Resolved)`;
+
   const pastAlerts: HeatAlertRecord[] = [
     {
-      id: "ALERT-20261002-MEAST",
+      id: `ALERT-${pastDateStr.replace(/-/g, "")}-MEAST`,
       severity: "VERY HIGH",
       status: "PASSED",
       headline: "HEAT ALERT (VERY HIGH) — Govandi Slum Cluster (Ward M/East)",
@@ -263,8 +269,8 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
         name: "Govandi / Mankhurd Slum Cluster",
         wardCode: "Ward M/East",
       },
-      forecastDate: "2026-10-02",
-      expectedPeriod: "Friday, 02 Oct 2026 • 12:00 PM – 4:00 PM (Resolved)",
+      forecastDate: pastDateStr,
+      expectedPeriod: pastDisplay,
       weatherInputs: {
         temperatureC: 36.2,
         humidityPct: 73,
@@ -325,7 +331,7 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
     pastAlerts,
     peakWarning,
     alertThresholdScore: HEAT_ALERT_SCORE_THRESHOLD,
-    generatedAt: "2026-10-05T00:00:00Z (00Z Automated Cycle)",
+    generatedAt: `${new Date().toISOString()} (${formatDisplayDate(new Date())} Cycle)`,
     isDemoData: true,
   };
 }

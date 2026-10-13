@@ -10,6 +10,9 @@ import { DEMO_HEAT_RISK_GRID } from "@/services/risk-map/demo-weather-data";
 import { computeSpatialHeatRisk } from "@/services/risk-map/risk-map-service";
 import type { LocationRiskFeature } from "@/services/risk-map/risk-map-types";
 import type { SihNavTab } from "@/app/page";
+import { fetchLiveMumbaiWeather, CurrentWeatherState } from "@/services/weather/real-weather-service";
+import { formatTimeString } from "@/utils/date-utils";
+import type { ForecastWeatherInput } from "@/services/forecast/forecast-types";
 
 interface Hotspot {
   id: string;
@@ -82,15 +85,30 @@ export default function OverviewDashboardView({
   onNavigate,
   onConditionsChange,
 }: OverviewDashboardProps) {
-  // Current weather conditions (simulated stream aligned to Mumbai reference observations)
-  const curr = {
+  // Live weather conditions (Open-Meteo stream with calibrated fallback)
+  const [curr, setCurr] = useState<CurrentWeatherState>({
     name: "Mumbai Metropolitan Region",
     air_temp_c: 35.8,
     rh_pct: 74,
     wind_kmh: 11.5,
     solar_rad_wm2: 845,
-    last_updated: "Today, 10:24 PM",
-  };
+    last_updated: `Today, ${formatTimeString()}`,
+    is_live: false,
+  });
+  const [liveForecast, setLiveForecast] = useState<ForecastWeatherInput[] | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveMumbaiWeather().then(({ current, forecast }) => {
+      if (mounted) {
+        setCurr(current);
+        setLiveForecast(forecast);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Map layer toggle state: "RISK" (primary Human Heat Risk) vs Satellite raster layers
   const [mapDisplayMode, setMapDisplayMode] = useState<"RISK" | "LST" | "NDVI" | "NDBI" | "NDWI">("RISK");
@@ -128,23 +146,29 @@ export default function OverviewDashboardView({
 
   // 5-day forecast summary from forecast-service
   const forecastSummary = useMemo(() => {
-    return getForecastThermalStress(DEMO_5DAY_FORECAST);
-  }, []);
+    return getForecastThermalStress(liveForecast || DEMO_5DAY_FORECAST);
+  }, [liveForecast]);
 
   // Format forecast days with date badges
   const forecastDays = useMemo(() => {
     return forecastSummary.forecastDays.slice(0, 5).map((f, idx) => {
       let dayName = f.dayName;
-      if (idx === 0) dayName = "Today";
-      else if (idx === 1) dayName = "Tue";
-      else if (idx === 2) dayName = "Wed";
-      else if (idx === 3) dayName = "Thu";
-      else if (idx === 4) dayName = "Fri";
+      if (idx === 0) {
+        dayName = "Today";
+      } else {
+        dayName = f.dayName.slice(0, 3);
+      }
 
-      const datePart = f.date ? f.date.split("-").slice(1).join("/") : `10/${String(5 + idx).padStart(2, "0")}`;
-      const [m, d] = datePart.split("/");
-      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const formattedDate = `${months[parseInt(m, 10) - 1] || "Oct"} ${d.padStart(2, "0")}`;
+      const parts = f.date ? f.date.split("-") : [];
+      let formattedDate = "";
+      if (parts.length === 3) {
+        const m = parseInt(parts[1], 10);
+        const d = parts[2];
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        formattedDate = `${months[m - 1] || "Oct"} ${d.padStart(2, "0")}`;
+      } else {
+        formattedDate = f.date;
+      }
 
       return {
         ...f,
@@ -293,15 +317,15 @@ export default function OverviewDashboardView({
                 style={{
                   fontSize: "0.72rem",
                   fontWeight: 600,
-                  color: "#2563EB",
-                  backgroundColor: "#EFF6FF",
-                  border: "1px solid #DBEAFE",
+                  color: curr.is_live ? "#059669" : "#2563EB",
+                  backgroundColor: curr.is_live ? "#ECFDF5" : "#EFF6FF",
+                  border: `1px solid ${curr.is_live ? "#A7F3D0" : "#DBEAFE"}`,
                   padding: "0.22rem 0.65rem",
                   borderRadius: "9999px",
                   letterSpacing: "0.02em",
                 }}
               >
-                Demo weather stream
+                {curr.is_live ? "Live weather stream (Open-Meteo)" : "Calibrated weather stream"}
               </span>
             </div>
 

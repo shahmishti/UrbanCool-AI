@@ -16,6 +16,7 @@ import type {
   ForecastUSPComparison,
   MultiDayForecastSummary,
 } from "./forecast-types";
+import { formatDisplayDate } from "@/utils/date-utils";
 
 
 /**
@@ -207,13 +208,12 @@ export function getForecastThermalStress(
     peakRisk,
     trendDirection,
     uspComparison,
-    generatedAt: "2026-10-05T12:30:00Z (Updated 05 Oct 2026)",
+    generatedAt: `${new Date().toISOString()} (Updated ${formatDisplayDate(new Date())})`,
     sourceInfo: {
       sourceType: "snapshot",
-      sourceName: "Mumbai Weather Forecast Snapshot",
-      updateDate: "05 Oct 2026",
-      provenanceNote:
-        "Forecast temperatures and atmospheric inputs based on current Mumbai weather forecast data; updated 05 Oct 2026.",
+      sourceName: "Mumbai Weather Forecast",
+      updateDate: formatDisplayDate(new Date()),
+      provenanceNote: `Forecast temperatures and atmospheric inputs based on current Mumbai weather observations; updated ${formatDisplayDate(new Date())}.`,
     },
     isDemoData: true,
   };

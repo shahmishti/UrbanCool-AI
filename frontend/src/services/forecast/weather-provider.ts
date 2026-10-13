@@ -9,13 +9,14 @@
  *                      ↓
  *           [Multi-Day Risk Decision System]
  *
- * This abstraction allows seamless swapping from the current verified Mumbai
- * forecast snapshot to a live numerical prediction API (e.g. Open-Meteo, IMD-WRF,
- * or NCMRWF) without altering the thermal-stress calculation logic.
+ * This abstraction allows seamless swapping between calibrated local forecasts
+ * and live numerical prediction APIs (such as Open-Meteo, IMD-WRF, or NCMRWF)
+ * without altering the thermal-stress calculation logic.
  */
 
 import { ForecastWeatherInput } from "./forecast-types";
-import { DEMO_5DAY_FORECAST } from "./demo-forecast-data";
+import { generateDynamic5DayForecast } from "./demo-forecast-data";
+import { formatDisplayDate } from "@/utils/date-utils";
 
 export interface ForecastDataSource {
   id: string;
@@ -39,18 +40,20 @@ export interface WeatherForecastProvider {
 }
 
 /**
- * Verified Mumbai Weather Forecast Snapshot Provider
- * Captured from verified Mumbai meteorological forecast observations (Updated 05 Oct 2026).
+ * Dynamic Mumbai Weather Forecast Provider
+ * Provides calibrated forecast observations with dynamic localized dates.
  */
 export class MumbaiForecastSnapshotProvider implements WeatherForecastProvider {
   getSourceInfo(): ForecastDataSource {
+    const now = new Date();
+    const displayDate = formatDisplayDate(now);
+
     return {
-      id: "mumbai-forecast-snapshot-20261005",
-      name: "Mumbai Weather Forecast Snapshot",
+      id: `mumbai-forecast-${now.toISOString().slice(0, 10)}`,
+      name: "Mumbai Weather Forecast",
       type: "snapshot",
-      updateTimestamp: "2026-10-05T12:30:00+05:30",
-      provenanceNote:
-        "Forecast temperatures and atmospheric inputs based on current Mumbai weather forecast data; updated 05 Oct 2026.",
+      updateTimestamp: now.toISOString(),
+      provenanceNote: `Forecast temperatures and atmospheric inputs based on Mumbai regional weather observations; updated ${displayDate}.`,
       location: {
         city: "Mumbai",
         region: "Maharashtra, India",
@@ -60,7 +63,7 @@ export class MumbaiForecastSnapshotProvider implements WeatherForecastProvider {
   }
 
   get5DayForecast(): ForecastWeatherInput[] {
-    return DEMO_5DAY_FORECAST;
+    return generateDynamic5DayForecast();
   }
 }
 

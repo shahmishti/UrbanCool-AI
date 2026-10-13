@@ -231,7 +231,7 @@ export default function Dashboard() {
   const [showExpertDetails, setShowExpertDetails] = useState<boolean>(false);
 
   // Dynamic live time state for Mumbai telemetry badge
-  const [currentUpdatedTime, setCurrentUpdatedTime] = useState<string>("10:24 PM");
+  const [currentUpdatedTime, setCurrentUpdatedTime] = useState<string>("");
 
   useEffect(() => {
     const updateTime = () => {
