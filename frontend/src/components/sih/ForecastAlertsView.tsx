@@ -124,7 +124,7 @@ export default function ForecastAlertsView({
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.74rem", color: "#64748B" }}>
             <span style={{ display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#2563EB" }} />
-            <span>Weather inputs: {forecastSummary.sourceInfo.sourceName} &bull; Updated {forecastSummary.sourceInfo.updateDate} &bull; Thermal stress: calculated by ClimateTwin</span>
+            <span>Weather inputs: {forecastSummary.sourceInfo?.sourceName ?? "N/A"} &bull; Updated {forecastSummary.sourceInfo?.updateDate ?? "N/A"} &bull; Thermal stress: calculated by ClimateTwin</span>
           </div>
         </div>
 
@@ -885,7 +885,7 @@ export default function ForecastAlertsView({
               lineHeight: 1.45,
             }}
           >
-            <strong>Data Provenance &amp; Model Separation:</strong> Weather inputs: {forecastSummary.sourceInfo.sourceName} &bull; Updated {forecastSummary.sourceInfo.updateDate}. Human thermal stress indices (Heat Index, WBGT, UTCI) and composite risk scores are derived biometeorological intelligence computed automatically by ClimateTwin&apos;s multi-parameter engine.
+            <strong>Data Provenance &amp; Model Separation:</strong> Weather inputs: {forecastSummary.sourceInfo?.sourceName ?? "N/A"} &bull; Updated {forecastSummary.sourceInfo?.updateDate ?? "N/A"}. Human thermal stress indices (Heat Index, WBGT, UTCI) and composite risk scores are derived biometeorological intelligence computed automatically by ClimateTwin&apos;s multi-parameter engine.
           </div>
         </div>
 
