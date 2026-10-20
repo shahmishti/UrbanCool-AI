@@ -6,13 +6,10 @@ import { calculateThermalStress } from "@/services/thermal-stress/thermal-stress
 import type { ThermalStressInputs, OverallStressLevel } from "@/services/thermal-stress/types";
 import { DEMO_5DAY_FORECAST } from "@/services/forecast/demo-forecast-data";
 import { getForecastThermalStress } from "@/services/forecast/forecast-service";
-import { DEMO_HEAT_RISK_GRID } from "@/services/risk-map/demo-weather-data";
 import { computeSpatialHeatRisk } from "@/services/risk-map/risk-map-service";
 import type { LocationRiskFeature } from "@/services/risk-map/risk-map-types";
 import type { SihNavTab } from "@/app/page";
-import { fetchLiveMumbaiWeather, CurrentWeatherState } from "@/services/weather/real-weather-service";
-import { formatTimeString } from "@/utils/date-utils";
-import type { ForecastWeatherInput } from "@/services/forecast/forecast-types";
+import { useWeather } from "@/context/WeatherContext";
 
 interface Hotspot {
   id: string;
@@ -85,30 +82,19 @@ export default function OverviewDashboardView({
   onNavigate,
   onConditionsChange,
 }: OverviewDashboardProps) {
-  // Live weather conditions (Open-Meteo stream with calibrated fallback)
-  const [curr, setCurr] = useState<CurrentWeatherState>({
-    name: "Mumbai Metropolitan Region",
-    air_temp_c: 35.8,
-    rh_pct: 74,
-    wind_kmh: 11.5,
-    solar_rad_wm2: 845,
-    last_updated: `Today, ${formatTimeString()}`,
-    is_live: false,
-  });
-  const [liveForecast, setLiveForecast] = useState<ForecastWeatherInput[] | null>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    fetchLiveMumbaiWeather().then(({ current, forecast }) => {
-      if (mounted) {
-        setCurr(current);
-        setLiveForecast(forecast);
-      }
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  // Shared Live Weather Manager (Open-Meteo auto-refreshed every 15 min)
+  const {
+    current: curr,
+    forecast: liveForecast,
+    gridWeather: spatialLocations,
+    isLive,
+    isStale,
+    isUnavailable,
+    lastUpdated,
+    lastChecked,
+    isFetching,
+    refresh,
+  } = useWeather();
 
   // Map layer toggle state: "RISK" (primary Human Heat Risk) vs Satellite raster layers
   const [mapDisplayMode, setMapDisplayMode] = useState<"RISK" | "LST" | "NDVI" | "NDBI" | "NDWI">("RISK");
@@ -135,8 +121,8 @@ export default function OverviewDashboardView({
 
   // Dynamically compute spatial risk features across Mumbai grid
   const riskFeatures = useMemo<LocationRiskFeature[]>(() => {
-    return computeSpatialHeatRisk(DEMO_HEAT_RISK_GRID, hotspotData?.hotspots || []);
-  }, [hotspotData]);
+    return computeSpatialHeatRisk(spatialLocations, hotspotData?.hotspots || []);
+  }, [spatialLocations, hotspotData]);
 
   // Derive highest-risk area dynamically
   const highestRiskArea = useMemo(() => {
@@ -309,25 +295,94 @@ export default function OverviewDashboardView({
         {/* SECTION 2: Current weather conditions */}
         <div className="hw-card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "1.25rem 1.4rem" }}>
           <div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem" }}>
-              <h2 style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0F172A", margin: 0, letterSpacing: "-0.01em" }}>
-                Current weather conditions
-              </h2>
-              <span
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem", flexWrap: "wrap", gap: "0.5rem" }}>
+              <div>
+                <h2 style={{ fontSize: "1.2rem", fontWeight: 700, color: "#0F172A", margin: 0, letterSpacing: "-0.01em" }}>
+                  Current weather conditions
+                </h2>
+                <span style={{ fontSize: "0.72rem", color: "#64748B" }}>
+                  Open-Meteo NWP 2m AGL (19.076°N, 72.878°E) &bull; Model estimate, not physical sensor
+                </span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                <span
+                  style={{
+                    fontSize: "0.72rem",
+                    fontWeight: 600,
+                    color: isUnavailable ? "#DC2626" : isStale ? "#B45309" : isLive ? "#059669" : "#64748B",
+                    backgroundColor: isUnavailable ? "#FEF2F2" : isStale ? "#FFFBEB" : isLive ? "#ECFDF5" : "#F1F5F9",
+                    border: `1px solid ${isUnavailable ? "#FECACA" : isStale ? "#FDE68A" : isLive ? "#A7F3D0" : "#E2E8F0"}`,
+                    padding: "0.22rem 0.65rem",
+                    borderRadius: "9999px",
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  {isUnavailable ? "Current weather unavailable" : isStale ? `Stale (API offline — Retained from ${lastUpdated})` : isLive ? "Live Open-Meteo NWP (Model Estimate)" : "Connecting..."}
+                </span>
+
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    fontWeight: 600,
+                    color: "#52667A",
+                    backgroundColor: "#F8FAFC",
+                    border: "1px solid #E2E8F0",
+                    padding: "0.2rem 0.5rem",
+                    borderRadius: "6px",
+                  }}
+                >
+                  Data: {lastUpdated} &bull; Checked: {lastChecked}
+                </span>
+
+                <button
+                  onClick={() => refresh(true)}
+                  disabled={isFetching}
+                  title="Click to refresh weather now (auto-refreshes every 15 min)"
+                  style={{
+                    background: "transparent",
+                    border: "1px solid #CBD5E1",
+                    borderRadius: "6px",
+                    padding: "0.2rem 0.55rem",
+                    fontSize: "0.7rem",
+                    fontWeight: 600,
+                    color: "#475569",
+                    cursor: isFetching ? "not-allowed" : "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.3rem",
+                  }}
+                >
+                  <span style={{ display: "inline-block", transform: isFetching ? "rotate(180deg)" : "none", transition: "transform 0.4s ease" }}>↻</span>
+                  <span>{isFetching ? "Refreshing..." : "Refresh"}</span>
+                </button>
+              </div>
+            </div>
+
+            {!curr.is_live && (
+              <div
                 style={{
-                  fontSize: "0.72rem",
+                  marginBottom: "0.75rem",
+                  padding: "0.5rem 0.85rem",
+                  backgroundColor: "#FEF2F2",
+                  border: "1px solid #FECACA",
+                  borderRadius: "8px",
+                  color: "#991B1B",
+                  fontSize: "0.75rem",
                   fontWeight: 600,
-                  color: curr.is_live ? "#059669" : "#2563EB",
-                  backgroundColor: curr.is_live ? "#ECFDF5" : "#EFF6FF",
-                  border: `1px solid ${curr.is_live ? "#A7F3D0" : "#DBEAFE"}`,
-                  padding: "0.22rem 0.65rem",
-                  borderRadius: "9999px",
-                  letterSpacing: "0.02em",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.2rem",
                 }}
               >
-                {curr.is_live ? "Live weather stream (Open-Meteo)" : "Calibrated weather stream"}
-              </span>
-            </div>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                  <span>⚠️</span>
+                  <span>Current weather unavailable: Open-Meteo live numerical weather stream is currently offline.</span>
+                </div>
+                <div style={{ fontSize: "0.7rem", color: "#B91C1C", fontWeight: 500 }}>
+                  Climatological seasonal baseline (35.8°C, 74% RH, 11.5 km/h) is retained internally for risk formulas only.
+                </div>
+              </div>
+            )}
 
             {/* 4 Compact Cards */}
             <div
@@ -365,12 +420,18 @@ export default function OverviewDashboardView({
                     <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
                   </svg>
                 </div>
-                <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0F172A", margin: "0.15rem 0" }}>
-                  {curr.air_temp_c} <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>°C</span>
+                <div style={{ fontSize: curr.is_live ? "1.3rem" : "0.92rem", fontWeight: 800, color: curr.is_live ? "#0F172A" : "#DC2626", margin: "0.15rem 0" }}>
+                  {curr.is_live ? (
+                    <>
+                      {curr.air_temp_c} <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>°C</span>
+                    </>
+                  ) : (
+                    "Current weather unavailable"
+                  )}
                 </div>
-                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>Temperature</span>
+                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>Ambient Air Temp (Ta)</span>
                 <span style={{ fontSize: "0.7rem", color: "#64748B", lineHeight: 1.3 }}>
-                  What it feels like in the city right now
+                  {curr.is_live ? "Open-Meteo NWP estimate (2m AGL)" : "Live reading offline"}
                 </span>
               </div>
 
@@ -402,12 +463,12 @@ export default function OverviewDashboardView({
                     <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
                   </svg>
                 </div>
-                <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0284C7", margin: "0.15rem 0" }}>
-                  {curr.rh_pct} <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>%</span>
+                <div style={{ fontSize: "1.3rem", fontWeight: 800, color: curr.is_live ? "#0284C7" : "#94A3B8", margin: "0.15rem 0" }}>
+                  {curr.is_live ? `${curr.rh_pct} %` : "-- %"}
                 </div>
-                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>Humidity</span>
+                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>Relative Humidity</span>
                 <span style={{ fontSize: "0.7rem", color: "#64748B", lineHeight: 1.3 }}>
-                  Higher humidity increases heat stress
+                  {curr.is_live ? "Higher humidity increases heat stress" : "Live reading offline"}
                 </span>
               </div>
 
@@ -439,12 +500,12 @@ export default function OverviewDashboardView({
                     <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
                   </svg>
                 </div>
-                <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#0D9488", margin: "0.15rem 0" }}>
-                  {curr.wind_kmh} <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>km/h</span>
+                <div style={{ fontSize: "1.3rem", fontWeight: 800, color: curr.is_live ? "#0D9488" : "#94A3B8", margin: "0.15rem 0" }}>
+                  {curr.is_live ? `${curr.wind_kmh} km/h` : "-- km/h"}
                 </div>
                 <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>Wind Speed</span>
                 <span style={{ fontSize: "0.7rem", color: "#64748B", lineHeight: 1.3 }}>
-                  Lower wind reduces body cooling
+                  {curr.is_live ? "Lower wind reduces convective cooling" : "Live reading offline"}
                 </span>
               </div>
 
@@ -477,12 +538,12 @@ export default function OverviewDashboardView({
                     <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m14.14-14.14l-1.41 1.41" />
                   </svg>
                 </div>
-                <div style={{ fontSize: "1.3rem", fontWeight: 800, color: "#D97706", margin: "0.15rem 0" }}>
-                  {curr.solar_rad_wm2} <span style={{ fontSize: "0.82rem", fontWeight: 600 }}>W/m²</span>
+                <div style={{ fontSize: "1.3rem", fontWeight: 800, color: curr.is_live ? "#D97706" : "#94A3B8", margin: "0.15rem 0" }}>
+                  {curr.is_live ? `${curr.solar_rad_wm2} W/m²` : "-- W/m²"}
                 </div>
                 <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>Solar Radiation</span>
                 <span style={{ fontSize: "0.7rem", color: "#64748B", lineHeight: 1.3 }}>
-                  Direct midday radiative load
+                  {curr.is_live ? "Direct daytime radiative irradiance" : "Live reading offline"}
                 </span>
               </div>
             </div>

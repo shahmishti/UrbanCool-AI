@@ -114,6 +114,10 @@ export function generateVulnerabilityAwareSummary(
     parts.push(
       `Area has high population exposure with a substantial outdoor worker concentration (${outdoorWorkerPct}%) exposed to unmitigated radiant heat.`
     );
+  } else if (coolingCentreCount === 0) {
+    parts.push(
+      `Designated municipal cooling centres are currently unavailable (acute cooling deficit across ward).`
+    );
   } else if (coolingCentreCount <= 1) {
     parts.push(
       `Public cooling shelter availability is currently limited (${coolingCentreCount} designated shelter in grid).`
@@ -144,8 +148,10 @@ const HIGH_RISK_WARD_ANCHORS = [
  * Generate multi-day heat alerts by consuming forecast thermal stress
  * and location-level vulnerability/exposure data.
  */
-export function generateEarlyWarnings(): EarlyWarningDashboardData {
-  const forecastSummary = getForecastThermalStress();
+export function generateEarlyWarnings(
+  customForecastSummary?: import("@/services/forecast/forecast-types").MultiDayForecastSummary
+): EarlyWarningDashboardData {
+  const forecastSummary = customForecastSummary || getForecastThermalStress();
   const currentDate = forecastSummary.forecastDays[0]?.date || formatISODate(new Date()); // Dynamic current reference date (Today)
 
   const activeAlerts: HeatAlertRecord[] = [];
@@ -168,7 +174,7 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
         outdoorWorkerPct: 35,
         hospitalCount: 3,
         schoolCount: 6,
-        coolingCentreCount: 1,
+        coolingCentreCount: 0,
         criticalInfrastructureCount: 4,
         isDemoData: true,
       };
@@ -198,7 +204,7 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
         id: `ALERT-${forecastDay.date.replace(/-/g, "")}-${anchor.wardCode.replace("/", "")}`,
         severity,
         status,
-        headline: `HEAT ALERT (${severity}) — ${anchor.name} (${anchor.wardCode})`,
+        headline: `URBANCOOL AI RISK ADVISORY (${severity}) — ${anchor.name} (${anchor.wardCode})`,
         affectedLocation: {
           id: anchor.id,
           name: anchor.name,
@@ -263,7 +269,7 @@ export function generateEarlyWarnings(): EarlyWarningDashboardData {
       id: `ALERT-${pastDateStr.replace(/-/g, "")}-MEAST`,
       severity: "VERY HIGH",
       status: "PASSED",
-      headline: "HEAT ALERT (VERY HIGH) — Govandi Slum Cluster (Ward M/East)",
+      headline: "URBANCOOL AI RISK ADVISORY (VERY HIGH) — Govandi Slum Cluster (Ward M/East)",
       affectedLocation: {
         id: "cell-115",
         name: "Govandi / Mankhurd Slum Cluster",

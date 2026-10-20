@@ -254,6 +254,6 @@ export function evaluateLocationMitigationPlan(
       recommendedPlanningAction: topRecommended.name,
       why: topRecommended.rationale,
     },
-    isDemoData: true,
+    isDemoData: Boolean(context.isDemoData),
   };
 }

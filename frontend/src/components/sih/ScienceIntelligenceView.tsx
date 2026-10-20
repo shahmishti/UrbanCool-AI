@@ -532,7 +532,7 @@ export default function ScienceIntelligenceView({
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveSection(tab.id as any)}
+              onClick={() => setActiveSection(tab.id as "overview" | "earth_observation" | "model_validation" | "shap_explainability")}
               style={{
                 padding: "0.5rem 1rem",
                 borderRadius: "6px",

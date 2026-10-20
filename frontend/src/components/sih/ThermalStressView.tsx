@@ -395,7 +395,7 @@ export default function ThermalStressView({ liveInputs, onNavigateToRiskMap }: T
   // Reactively recalculate whenever inputs change
   const result: ThermalStressResult = useMemo(
     () => calculateThermalStress(inputs),
-    [inputs.temperature, inputs.humidity, inputs.windSpeed, inputs.solarRadiation]
+    [inputs]
   );
 
   const ls = levelStyle(result.overallLevel);

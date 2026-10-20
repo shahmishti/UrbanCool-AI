@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { DEMO_HEAT_RISK_GRID } from "@/services/risk-map/demo-weather-data";
 import { computeSpatialHeatRisk } from "@/services/risk-map/risk-map-service";
+import { useWeather } from "@/context/WeatherContext";
 import { buildLocationHeatRiskContext } from "@/services/vulnerability/vulnerability-service";
 import {
   evaluateLocationMitigationPlan,
@@ -70,10 +70,15 @@ export default function HeatMitigationView({
   onNavigateToVulnerability,
   onNavigateToAlerts,
 }: HeatMitigationViewProps) {
+  const { gridWeather: spatialGrid } = useWeather();
+
   // 1. Calculate features and contexts for all locations from existing services
   const features = useMemo(() => {
-    return computeSpatialHeatRisk(DEMO_HEAT_RISK_GRID, (hotspotData?.hotspots as any) || []);
-  }, [hotspotData]);
+    return computeSpatialHeatRisk(
+      spatialGrid,
+      (hotspotData?.hotspots as Array<{ id?: string; geometry?: { type?: string; coordinates?: number[][][] } }>) || []
+    );
+  }, [spatialGrid, hotspotData]);
 
   const contextFeatures = useMemo(() => {
     return features.map((f) => buildLocationHeatRiskContext(f));
@@ -110,6 +115,7 @@ export default function HeatMitigationView({
 
   // Update selected intervention if active location changes to match its top recommendation
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedIntervention(actionPlan.topRecommendedIntervention.interventionId);
   }, [actionPlan.topRecommendedIntervention.interventionId]);
 
@@ -218,6 +224,7 @@ export default function HeatMitigationView({
 
   // Automatically trigger simulation when active location or intervention or intensity changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     runSimulation(selectedIntervention, scenarioIntensity, activeContext.locationId);
   }, [selectedIntervention, scenarioIntensity, activeContext.locationId, runSimulation]);
 

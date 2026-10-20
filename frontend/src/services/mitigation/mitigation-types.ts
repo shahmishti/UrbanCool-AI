@@ -89,5 +89,5 @@ export interface LocationMitigationActionPlan {
     why: string;
   };
 
-  isDemoData: true;
+  isDemoData: boolean;
 }

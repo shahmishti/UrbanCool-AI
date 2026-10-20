@@ -14,8 +14,8 @@ interface EarlyWarningStoryProps {
 
 export default function EarlyWarningStoryView({
   onNavigate,
-  meanLst = 32.86,
-  maxLst = 47.45,
+  meanLst: _meanLst = 32.86,
+  maxLst: _maxLst = 47.45,
   hotspotCount = 70,
 }: EarlyWarningStoryProps) {
   return (
@@ -65,7 +65,7 @@ export default function EarlyWarningStoryView({
                 border: "1px solid rgba(245, 158, 11, 0.3)",
               }}
             >
-              IMD Alert Level: ORANGE (Severe Heat Stress)
+              UrbanCool AI Risk Level: ORANGE (Severe Heat Stress)
             </span>
             <span style={{ fontSize: "0.72rem", color: "#9ca3af" }}>
               Location: <strong>Mumbai Metropolitan Region (MMR)</strong>

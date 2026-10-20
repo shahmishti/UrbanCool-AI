@@ -6,6 +6,9 @@ import {
   HEAT_ALERT_SCORE_THRESHOLD,
 } from "@/services/alerts/alert-service";
 import type { HeatAlertRecord } from "@/services/alerts/alert-types";
+import { getForecastThermalStress } from "@/services/forecast/forecast-service";
+import type { MultiDayForecastSummary } from "@/services/forecast/forecast-types";
+import { useWeather } from "@/context/WeatherContext";
 
 interface AlertsViewProps {
   onNavigateToRiskMap?: () => void;
@@ -21,10 +24,25 @@ export default function EarlyWarningAlertsView({
   onNavigateToVulnerability,
   onNavigateToMitigation,
 }: AlertsViewProps) {
+  const { forecast, isLive, isStale, isUnavailable, lastUpdated, lastChecked, isFetching, refresh } = useWeather();
+
+  const liveForecastSummary = useMemo<MultiDayForecastSummary | null>(() => {
+    if (forecast && forecast.length === 5) {
+      return getForecastThermalStress(forecast);
+    }
+    return null;
+  }, [forecast]);
+
+  const dataSourceNote = isLive
+    ? isStale
+      ? `Stale (API offline — Showing retained forecast from ${lastUpdated})`
+      : "Weather-Model Estimate: Open-Meteo High-Resolution NWP (ECMWF/GFS 2m AGL)"
+    : "Current weather unavailable (API Offline — Showing Calibrated Seasonal Baseline)";
+
   // Generate alerts deterministically from forecast + vulnerability services
   const dashboardData = useMemo(() => {
-    return generateEarlyWarnings();
-  }, []);
+    return generateEarlyWarnings(liveForecastSummary || undefined);
+  }, [liveForecastSummary]);
 
   const { activeAlerts, upcomingAlerts, pastAlerts, peakWarning } = dashboardData;
 
@@ -109,7 +127,7 @@ export default function EarlyWarningAlertsView({
           boxShadow: "0 1px 3px rgba(16, 42, 67, 0.04)",
         }}
       >
-        <div>
+        <div style={{ flex: "1 1 500px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", marginBottom: "0.25rem", flexWrap: "wrap" }}>
             <h1
               style={{
@@ -120,40 +138,104 @@ export default function EarlyWarningAlertsView({
                 letterSpacing: "-0.01em",
               }}
             >
-              Heat Alerts
+              UrbanCool AI-Generated Heat Risk Alerts
             </h1>
             <span
               style={{
                 fontSize: "0.68rem",
                 fontWeight: 800,
-                color: "#C2410C",
-                backgroundColor: "#FFEDD5",
-                border: "1px solid #FDBA74",
+                color: isUnavailable ? "#DC2626" : isStale ? "#B45309" : isLive ? "#059669" : "#0369A1",
+                backgroundColor: isUnavailable ? "#FEF2F2" : isStale ? "#FFFBEB" : isLive ? "#ECFDF5" : "#E0F2FE",
+                border: `1px solid ${isUnavailable ? "#FECACA" : isStale ? "#FDE68A" : isLive ? "#A7F3D0" : "#BAE6FD"}`,
                 padding: "0.2rem 0.55rem",
                 borderRadius: "4px",
                 letterSpacing: "0.03em",
                 textTransform: "uppercase",
               }}
             >
-              SIMULATED ALERT DATA
+              {isUnavailable ? "CURRENT WEATHER UNAVAILABLE" : isStale ? `STALE (API OFFLINE — RETAINED FROM ${lastUpdated})` : isLive ? "LIVE OPEN-METEO NWP EARLY WARNINGS" : "CONNECTING..."}
             </span>
             <span
               style={{
                 fontSize: "0.68rem",
-                fontWeight: 700,
-                color: "#0369A1",
-                backgroundColor: "#E0F2FE",
-                border: "1px solid #BAE6FD",
+                fontWeight: 600,
+                color: "#52667A",
+                backgroundColor: "#F1F5F9",
+                border: "1px solid #DCE5ED",
                 padding: "0.2rem 0.55rem",
                 borderRadius: "4px",
               }}
             >
-              Calculated Biometeorological Triggers
+              Data: {lastUpdated} &bull; Checked: {lastChecked}
             </span>
+            <button
+              onClick={() => refresh(true)}
+              disabled={isFetching}
+              title="Click to refresh now (auto-refreshes every 15 min)"
+              style={{
+                background: "transparent",
+                border: "1px solid #CBD5E1",
+                borderRadius: "4px",
+                padding: "0.18rem 0.45rem",
+                fontSize: "0.68rem",
+                fontWeight: 600,
+                color: "#475569",
+                cursor: isFetching ? "not-allowed" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.25rem",
+              }}
+            >
+              <span style={{ display: "inline-block", transform: isFetching ? "rotate(180deg)" : "none", transition: "transform 0.4s ease" }}>↻</span>
+              <span>{isFetching ? "Refreshing..." : "Refresh"}</span>
+            </button>
           </div>
-          <p style={{ fontSize: "0.85rem", color: "#52667A", margin: 0, lineHeight: 1.4 }}>
-            Monitor current and upcoming heat-risk conditions across Mumbai.
+          <p style={{ fontSize: "0.85rem", color: "#52667A", margin: "0 0 0.25rem 0", lineHeight: 1.4 }}>
+            Early warning decision-support feed triggered by {dataSourceNote}. Auto-refreshes every 15m.
           </p>
+
+          {/* Prominent Disclaimer Notice: NOT official IMD or BMC warnings */}
+          <div
+            style={{
+              marginTop: "0.5rem",
+              padding: "0.55rem 0.8rem",
+              backgroundColor: "#EFF6FF",
+              border: "1px solid #BFDBFE",
+              borderRadius: "8px",
+              color: "#1E40AF",
+              fontSize: "0.75rem",
+              lineHeight: 1.45,
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            <span style={{ fontSize: "0.95rem" }}>ℹ️</span>
+            <div>
+              <strong>Advisory Notice:</strong> These alerts are <strong>algorithmically generated by UrbanCool AI&apos;s biometeorological model</strong> using numerical weather prediction feeds and ward vulnerability data. They are <strong>NOT official warnings from the India Meteorological Department (IMD) or Brihanmumbai Municipal Corporation (BMC/MCGM)</strong>.
+            </div>
+          </div>
+
+          {isLive === false && (
+            <div
+              style={{
+                marginTop: "0.35rem",
+                padding: "0.4rem 0.65rem",
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+                borderRadius: "6px",
+                color: "#991B1B",
+                fontSize: "0.74rem",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.35rem",
+              }}
+            >
+              <span>⚠️</span>
+              <span>Current weather unavailable: Open-Meteo stream offline. Baseline preserved for risk formulas only.</span>
+            </div>
+          )}
         </div>
 
         {/* Cross-tab Navigation Links */}
@@ -381,7 +463,7 @@ export default function EarlyWarningAlertsView({
                     letterSpacing: "0.04em",
                   }}
                 >
-                  PROTOTYPE HEAT-RISK ALERT &bull; {activeSelectedAlert.severity}
+                  URBANCOOL AI HEAT RISK ADVISORY &bull; {activeSelectedAlert.severity}
                 </span>
 
                 <span

@@ -15,6 +15,7 @@ import { calculateThermalStress } from "@/services/thermal-stress/thermal-stress
 import type { OverallStressLevel } from "@/services/thermal-stress/types";
 import { LocationWeatherInput, LocationRiskFeature } from "./risk-map-types";
 import { DEMO_HEAT_RISK_GRID } from "./demo-weather-data";
+import { fetchLiveNeighborhoodGridWeather } from "@/services/weather/real-weather-service";
 
 /**
  * Standard biometeorological color mapping for human thermal stress levels.
@@ -163,3 +164,14 @@ export function getSameTemperatureUSPComparison(features: LocationRiskFeature[])
   const lowRiskArea = features.find((f) => f.id === "cell-022") || null;
   return { highRiskArea, lowRiskArea };
 }
+
+/**
+ * Fetch live spatial risk features across Mumbai using real Open-Meteo multi-coordinate weather.
+ */
+export async function fetchLiveSpatialRisk(
+  hotspotGeometryList: Array<{ id?: string; geometry?: { type?: string; coordinates?: number[][][] } }> = []
+): Promise<LocationRiskFeature[]> {
+  const liveLocations = await fetchLiveNeighborhoodGridWeather(DEMO_HEAT_RISK_GRID);
+  return computeSpatialHeatRisk(liveLocations, hotspotGeometryList);
+}
+

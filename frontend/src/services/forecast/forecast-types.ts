@@ -22,7 +22,7 @@ export interface ForecastWeatherInput {
   solarRadiationWm2: number;
   minTemperatureC: number;
   synopticOverview: string;
-  isDemoData: true;
+  isDemoData: boolean;
 }
 
 export interface DailyForecastThermalStress {
@@ -48,7 +48,7 @@ export interface DailyForecastThermalStress {
     assumptions: string[];
   };
   dominantDrivers: string[];
-  isDemoData: true;
+  isDemoData: boolean;
 }
 
 export interface ForecastPeakRisk {
@@ -80,6 +80,6 @@ export interface MultiDayForecastSummary {
     updateDate: string;
     provenanceNote: string;
   };
-  isDemoData: true;
+  isDemoData: boolean;
 }
 

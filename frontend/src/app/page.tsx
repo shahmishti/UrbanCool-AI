@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Map from "@/components/Map";
 import WardRiskMatrixView from "@/components/sih/WardRiskMatrixView";
 import ForecastAlertsView from "@/components/sih/ForecastAlertsView";
@@ -12,6 +12,7 @@ import HeatMitigationView from "@/components/sih/HeatMitigationView";
 import ScienceIntelligenceView from "@/components/sih/ScienceIntelligenceView";
 import type { ThermalStressInputs } from "@/services/thermal-stress/thermal-stress-engine";
 import type { MitigationInterventionId } from "@/services/mitigation/mitigation-types";
+import { WeatherProvider, useWeather } from "@/context/WeatherContext";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -192,20 +193,44 @@ export type SihNavTab =
   | "urban_intelligence"
   | "mitigation";
 
-export default function Dashboard() {
+function DashboardContent() {
+  const {
+    current: liveCurrentWeather,
+    lastUpdated,
+    lastChecked,
+    isLive,
+    isStale,
+    isUnavailable,
+    isFetching,
+    secondsUntilRefresh,
+    refresh,
+  } = useWeather();
+
   const [activeTab, setActiveTab] = useState<SihNavTab>("live_conditions");
   const [urbanSubTab, setUrbanSubTab] = useState<"satellite_map" | "drivers">("satellite_map");
   const [mitigationSubTab, setMitigationSubTab] = useState<"action_planner" | "scenario" | "prioritization">("action_planner");
   const [activeLayer, setActiveLayer] = useState<"LST" | "NDVI" | "NDBI" | "NDWI">("LST");
 
-  // Live Conditions → Thermal Stress pipeline: lifted state
-  // Default is IMD Santacruz station values (matches LiveConditionsView default)
-  const [liveConditionsInputs, setLiveConditionsInputs] = useState<ThermalStressInputs>({
-    temperature: 36.4,
-    humidity: 72,
-    windSpeed: 12.5,
-    solarRadiation: 865,
-  });
+  // Live Conditions → Thermal Stress pipeline: synchronized with shared weather & supports station override
+  const [userConditionsInputs, setUserConditionsInputs] = useState<ThermalStressInputs | null>(null);
+
+  const liveConditionsInputs: ThermalStressInputs = useMemo(() => {
+    if (userConditionsInputs) return userConditionsInputs;
+    if (liveCurrentWeather && liveCurrentWeather.is_live) {
+      return {
+        temperature: liveCurrentWeather.air_temp_c,
+        humidity: liveCurrentWeather.rh_pct,
+        windSpeed: liveCurrentWeather.wind_kmh,
+        solarRadiation: liveCurrentWeather.solar_rad_wm2,
+      };
+    }
+    return {
+      temperature: 36.4,
+      humidity: 72,
+      windSpeed: 12.5,
+      solarRadiation: 865,
+    };
+  }, [userConditionsInputs, liveCurrentWeather]);
 
   const [lstData, setLstData] = useState<LstData | null>(null);
   const [indicesData, setIndicesData] = useState<IndicesData | null>(null);
@@ -575,7 +600,7 @@ export default function Dashboard() {
 
         {/* Right: Location & Secondary Action */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexShrink: 0 }}>
-          {/* Location Badge */}
+          {/* Shared Weather Status & Auto-Refresh Control */}
           <div
             style={{
               display: "flex",
@@ -583,7 +608,7 @@ export default function Dashboard() {
               gap: "0.45rem",
               background: "#F8FAFC",
               border: "1px solid #E2E8F0",
-              padding: "0.3rem 0.65rem",
+              padding: "0.28rem 0.65rem",
               borderRadius: "6px",
             }}
           >
@@ -594,10 +619,52 @@ export default function Dashboard() {
             <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#0F172A" }}>
               Mumbai
             </span>
-            <span style={{ width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#10B981", display: "inline-block", marginLeft: "0.2rem" }} />
+            <span
+              style={{
+                width: "7px",
+                height: "7px",
+                borderRadius: "50%",
+                backgroundColor: isUnavailable ? "#EF4444" : isStale ? "#F59E0B" : isLive ? "#10B981" : "#94A3B8",
+                display: "inline-block",
+                marginLeft: "0.15rem",
+                boxShadow: isLive ? "0 0 6px #10B981" : "none",
+              }}
+              title={isUnavailable ? "Current weather unavailable" : isStale ? "Stale weather (retained)" : "Live Open-Meteo stream"}
+            />
             <span style={{ fontSize: "0.72rem", color: "#64748B", fontWeight: 500 }}>
-              Updated {currentUpdatedTime}
+              Data: {lastUpdated} &bull; Checked: {lastChecked}
             </span>
+            <span
+              style={{
+                fontSize: "0.65rem",
+                color: "#0369A1",
+                backgroundColor: "#E0F2FE",
+                padding: "1px 5px",
+                borderRadius: "4px",
+                fontWeight: 600,
+                marginLeft: "0.2rem",
+              }}
+              title="Weather auto-refreshes every 15 minutes"
+            >
+              ⏱ {Math.floor(secondsUntilRefresh / 60)}:{(secondsUntilRefresh % 60).toString().padStart(2, "0")}
+            </span>
+            <button
+              onClick={() => refresh(true)}
+              disabled={isFetching}
+              title="Click to refresh weather now"
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: isFetching ? "not-allowed" : "pointer",
+                padding: "2px",
+                color: "#64748B",
+                display: "inline-flex",
+                alignItems: "center",
+                marginLeft: "0.15rem",
+              }}
+            >
+              <span style={{ display: "inline-block", transform: isFetching ? "rotate(180deg)" : "none", transition: "transform 0.4s ease", fontSize: "0.85rem" }}>↻</span>
+            </button>
           </div>
 
           {/* Secondary Science & Intelligence button */}
@@ -656,7 +723,7 @@ export default function Dashboard() {
             setSelectedHotspot={setSelectedHotspot}
             loading={loading}
             onNavigate={handleStoryNavigate}
-            onConditionsChange={setLiveConditionsInputs}
+            onConditionsChange={setUserConditionsInputs}
           />
         )}
 
@@ -753,5 +820,13 @@ export default function Dashboard() {
         ClimateTwin • Human Heat Risk &amp; Early Warning Platform (SIH 2026 • SIH26083) • Mumbai Metropolitan Region
       </footer>
     </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <WeatherProvider>
+      <DashboardContent />
+    </WeatherProvider>
   );
 }

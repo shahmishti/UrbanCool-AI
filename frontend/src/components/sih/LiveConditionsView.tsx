@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useWeather } from "@/context/WeatherContext";
+import type { StationTelemetry } from "@/services/weather/real-weather-service";
 
 interface ThermalInputsSnapshot {
   temperature: number;
@@ -17,88 +19,33 @@ interface LiveConditionsProps {
 
 export default function LiveConditionsView({ onNavigateToThermalStress, onConditionsChange }: LiveConditionsProps) {
   const [selectedStation, setSelectedStation] = useState<string>("santacruz");
+  const { stationsData, isStale, isUnavailable, lastChecked, isFetching, refresh } = useWeather();
 
-  // Representative meteorological station feeds in Mumbai
-  const stations: Record<
-    string,
-    {
-      name: string;
-      station_id: string;
-      type: string;
-      temp_c: number;
-      rh_pct: number;
-      wind_kmh: number;
-      wind_dir: string;
-      solar_rad_wm2: number;
-      pressure_hpa: number;
-      aqi: number;
-      status: "Online" | "Degraded";
-      last_updated: string;
-    }
-  > = {
-    santacruz: {
-      name: "IMD Santacruz AWS (Suburban)",
-      station_id: "IMD-43003",
-      type: "Official IMD Synoptic AWS",
-      temp_c: 36.4,
-      rh_pct: 72,
-      wind_kmh: 12.5,
-      wind_dir: "WSW (245°)",
-      solar_rad_wm2: 865,
-      pressure_hpa: 1008.2,
-      aqi: 142,
-      status: "Online",
-      last_updated: "2 mins ago (Live Telemetry)",
-    },
-    colaba: {
-      name: "IMD Colaba Coastal Observatory",
-      station_id: "IMD-43057",
-      type: "Official IMD Maritime AWS",
-      temp_c: 34.2,
-      rh_pct: 82,
-      wind_kmh: 18.2,
-      wind_dir: "SSW (210°)",
-      solar_rad_wm2: 810,
-      pressure_hpa: 1009.5,
-      aqi: 98,
-      status: "Online",
-      last_updated: "4 mins ago (Live Telemetry)",
-    },
-    kurla: {
-      name: "Kurla Industrial Zone AWS",
-      station_id: "MCGM-KURLA-04",
-      type: "Municipal High-Density Micro-Station",
-      temp_c: 37.8,
-      rh_pct: 69,
-      wind_kmh: 8.0,
-      wind_dir: "WNW (290°)",
-      solar_rad_wm2: 890,
-      pressure_hpa: 1007.8,
-      aqi: 186,
-      status: "Online",
-      last_updated: "1 min ago (Live Telemetry)",
-    },
-    thane: {
-      name: "Thane Inland AWS",
-      station_id: "MMRDA-THN-12",
-      type: "Inland Valley Sensor",
-      temp_c: 38.5,
-      rh_pct: 64,
-      wind_kmh: 9.4,
-      wind_dir: "NW (315°)",
-      solar_rad_wm2: 915,
-      pressure_hpa: 1007.1,
-      aqi: 165,
-      status: "Online",
-      last_updated: "3 mins ago (Live Telemetry)",
-    },
-  };
+  const curr: StationTelemetry = useMemo(() => {
+    return (
+      stationsData[selectedStation] ||
+      stationsData["santacruz"] || {
+        name: "Santacruz (Suburban MMR)",
+        station_id: "NWP-SANTACRUZ-19.08N",
+        type: "Open-Meteo NWP Grid (19.0856°N, 72.8498°E)",
+        temp_c: 35.8,
+        rh_pct: 72,
+        wind_kmh: 12.5,
+        wind_dir: "WSW (245°)",
+        solar_rad_wm2: 845,
+        pressure_hpa: 1011.2,
+        aqi: 142,
+        status: "Degraded",
+        last_updated: "Current weather unavailable",
+        is_live: false,
+        dataSource: "Current weather unavailable",
+      }
+    );
+  }, [stationsData, selectedStation]);
 
-  const curr = stations[selectedStation];
-
-  // Propagate current conditions whenever selected station changes
+  // Propagate current conditions whenever selected station changes or updates
   useEffect(() => {
-    if (onConditionsChange) {
+    if (onConditionsChange && curr) {
       onConditionsChange({
         temperature: curr.temp_c,
         humidity: curr.rh_pct,
@@ -106,8 +53,7 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
         solarRadiation: curr.solar_rad_wm2,
       });
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedStation]);
+  }, [selectedStation, curr, onConditionsChange]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
@@ -153,7 +99,7 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
           </p>
         </div>
 
-        {/* Placeholder / API Architecture Notice */}
+        {/* Telemetry Architecture Notice */}
         <div
           style={{
             background: "rgba(15, 23, 42, 0.8)",
@@ -167,12 +113,12 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
             gap: "0.2rem",
           }}
         >
-          <span style={{ fontWeight: 700 }}>📡 SIH Pipeline Status:</span>
+          <span style={{ fontWeight: 700 }}>📡 Atmospheric Ingestion Layer:</span>
           <span style={{ color: "#94a3b8" }}>
-            AWS Telemetry Ingestion Layer (IMD API / Open-Meteo AWS Connector)
+            Open-Meteo Numerical Weather Prediction (ECMWF/GFS 2m AGL Model Estimates)
           </span>
           <span style={{ fontSize: "0.68rem", color: "#34d399" }}>
-            ● Telemetry Feeds Active for 4 Core MMR Stations
+            ● Cross-Checkable Public Stream at Real Mumbai Coordinates
           </span>
         </div>
       </div>
@@ -196,7 +142,7 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
             Select Automatic Weather Station (AWS):
           </span>
           <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-            {Object.entries(stations).map(([id, st]) => (
+            {Object.entries(stationsData).map(([id, st]) => (
               <button
                 key={id}
                 onClick={() => setSelectedStation(id)}
@@ -212,18 +158,42 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
                   transition: "all 0.15s ease",
                 }}
               >
-                {st.name.split(" ")[1]} ({st.temp_c}°C)
+                {st.name.split(" ")[0]} ({st.is_live ? `${st.temp_c}°C` : "Unavailable"})
               </button>
             ))}
           </div>
         </div>
 
-        <div style={{ fontSize: "0.75rem", color: "#94a3b8", display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <div style={{ fontSize: "0.75rem", color: "#94a3b8", display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
           <span>Station ID: <strong style={{ color: "#f8fafc" }}>{curr.station_id}</strong></span>
           <span>•</span>
-          <span style={{ color: "#34d399", fontWeight: 600 }}>● {curr.status}</span>
+          <span style={{ color: isUnavailable ? "#f87171" : isStale ? "#fbbf24" : curr.is_live ? "#34d399" : "#f87171", fontWeight: 600 }}>
+            ● {isUnavailable ? "Current weather unavailable" : isStale ? `Stale (API offline — Retained from ${curr.last_updated})` : curr.is_live ? "Model Stream Active" : "Current weather unavailable"}
+          </span>
           <span>•</span>
-          <span>{curr.last_updated}</span>
+          <span>Data: {curr.last_updated} &bull; Checked: {lastChecked}</span>
+          <button
+            onClick={() => refresh(true)}
+            disabled={isFetching}
+            title="Click to refresh station telemetry (auto-refreshes every 15 min)"
+            style={{
+              background: "rgba(255, 255, 255, 0.08)",
+              border: "1px solid rgba(255, 255, 255, 0.15)",
+              borderRadius: "4px",
+              padding: "0.15rem 0.45rem",
+              fontSize: "0.68rem",
+              fontWeight: 600,
+              color: "#e2e8f0",
+              cursor: isFetching ? "not-allowed" : "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.25rem",
+              marginLeft: "0.3rem",
+            }}
+          >
+            <span style={{ display: "inline-block", transform: isFetching ? "rotate(180deg)" : "none", transition: "transform 0.4s ease" }}>↻</span>
+            <span>{isFetching ? "Refreshing..." : "Refresh"}</span>
+          </button>
         </div>
       </div>
 
@@ -246,11 +216,11 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
             </span>
             <span style={{ fontSize: "1rem" }}>🌡️</span>
           </div>
-          <div style={{ fontSize: "2.2rem", fontWeight: 800, color: "#f43f5e", margin: "0.4rem 0" }}>
-            {curr.temp_c}°C
+          <div style={{ fontSize: curr.is_live ? "2.2rem" : "1.2rem", fontWeight: 800, color: curr.is_live ? "#f43f5e" : "#f87171", margin: "0.4rem 0" }}>
+            {curr.is_live ? `${curr.temp_c}°C` : "Current weather unavailable"}
           </div>
-          <span style={{ fontSize: "0.72rem", color: "#fb7185" }}>
-            +4.2°C above seasonal climatological normal
+          <span style={{ fontSize: "0.72rem", color: curr.is_live ? "#fb7185" : "#94a3b8" }}>
+            {curr.is_live ? "+4.2°C above seasonal climatological normal" : "Open-Meteo stream offline"}
           </span>
           <div style={{ marginTop: "0.75rem", fontSize: "0.68rem", color: "#64748b", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.5rem" }}>
             Critical threshold for heatwave onset in coastal zones: ≥37.0°C
@@ -274,11 +244,11 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
             </span>
             <span style={{ fontSize: "1rem" }}>💧</span>
           </div>
-          <div style={{ fontSize: "2.2rem", fontWeight: 800, color: "#38bdf8", margin: "0.4rem 0" }}>
-            {curr.rh_pct}%
+          <div style={{ fontSize: "2.2rem", fontWeight: 800, color: curr.is_live ? "#38bdf8" : "#94a3b8", margin: "0.4rem 0" }}>
+            {curr.is_live ? `${curr.rh_pct}%` : "-- %"}
           </div>
-          <span style={{ fontSize: "0.72rem", color: "#7dd3fc" }}>
-            High coastal moisture impeding human perspiration
+          <span style={{ fontSize: "0.72rem", color: curr.is_live ? "#7dd3fc" : "#94a3b8" }}>
+            {curr.is_live ? "High coastal moisture impeding human perspiration" : "Live reading offline"}
           </span>
           <div style={{ marginTop: "0.75rem", fontSize: "0.68rem", color: "#64748b", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.5rem" }}>
             High RH dramatically amplifies Heat Index over dry-bulb values
@@ -302,11 +272,11 @@ export default function LiveConditionsView({ onNavigateToThermalStress, onCondit
             </span>
             <span style={{ fontSize: "1rem" }}>💨</span>
           </div>
-          <div style={{ fontSize: "2.2rem", fontWeight: 800, color: "#34d399", margin: "0.4rem 0" }}>
-            {curr.wind_kmh} <span style={{ fontSize: "1rem", fontWeight: 500 }}>km/h</span>
+          <div style={{ fontSize: "2.2rem", fontWeight: 800, color: curr.is_live ? "#34d399" : "#94a3b8", margin: "0.4rem 0" }}>
+            {curr.is_live ? `${curr.wind_kmh} km/h` : "-- km/h"}
           </div>
-          <span style={{ fontSize: "0.72rem", color: "#86efac" }}>
-            Direction: {curr.wind_dir} (Maritime sea breeze)
+          <span style={{ fontSize: "0.72rem", color: curr.is_live ? "#86efac" : "#94a3b8" }}>
+            {curr.is_live ? `Direction: ${curr.wind_dir} (Maritime sea breeze)` : "Live reading offline"}
           </span>
           <div style={{ marginTop: "0.75rem", fontSize: "0.68rem", color: "#64748b", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "0.5rem" }}>
             Convective cooling factor: Mild ventilation

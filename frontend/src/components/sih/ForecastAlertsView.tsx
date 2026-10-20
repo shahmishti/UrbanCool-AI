@@ -5,6 +5,7 @@ import {
   getForecastThermalStress,
 } from "@/services/forecast/forecast-service";
 import type { DailyForecastThermalStress } from "@/services/forecast/forecast-types";
+import { useWeather } from "@/context/WeatherContext";
 
 interface ForecastAlertsViewProps {
   onNavigateToRiskMap?: () => void;
@@ -19,10 +20,17 @@ export default function ForecastAlertsView({
   onNavigateToVulnerability,
   onNavigateToAlerts,
 }: ForecastAlertsViewProps) {
+  const { forecast: liveForecast, isLive, isStale, isUnavailable, lastUpdated, lastChecked, isFetching, refresh } = useWeather();
+  const dataSourceNote = isLive
+    ? isStale
+      ? `Stale (API offline — Showing retained forecast from ${lastUpdated})`
+      : "Weather-Model Estimate: Open-Meteo High-Resolution NWP (ECMWF/GFS 2m AGL)"
+    : "Current weather unavailable (API Offline — Showing Calibrated Seasonal Baseline)";
+
   // Compute forecast biometeorological stress deterministically via forecast service
   const forecastSummary = useMemo(() => {
-    return getForecastThermalStress();
-  }, []);
+    return getForecastThermalStress(liveForecast || undefined);
+  }, [liveForecast]);
 
   const { forecastDays, peakRisk, uspComparison } = forecastSummary;
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0);
@@ -95,14 +103,14 @@ export default function ForecastAlertsView({
                 fontSize: "0.68rem",
                 padding: "0.15rem 0.5rem",
                 borderRadius: "4px",
-                backgroundColor: "#EFF6FF",
-                color: "#1D4ED8",
-                border: "1px solid #BFDBFE",
+                backgroundColor: isUnavailable ? "#FEF2F2" : isStale ? "#FFFBEB" : isLive ? "#ECFDF5" : "#EFF6FF",
+                color: isUnavailable ? "#DC2626" : isStale ? "#B45309" : isLive ? "#059669" : "#1D4ED8",
+                border: `1px solid ${isUnavailable ? "#FECACA" : isStale ? "#FDE68A" : isLive ? "#A7F3D0" : "#BFDBFE"}`,
                 fontWeight: 700,
                 letterSpacing: "0.02em",
               }}
             >
-              WEATHER FORECAST INPUT
+              {isUnavailable ? "CURRENT WEATHER UNAVAILABLE" : isStale ? `STALE (API OFFLINE — RETAINED FROM ${lastUpdated})` : isLive ? "LIVE OPEN-METEO NWP (MODEL ESTIMATE)" : "CONNECTING..."}
             </span>
             <span
               style={{
@@ -116,16 +124,57 @@ export default function ForecastAlertsView({
                 letterSpacing: "0.02em",
               }}
             >
-              FORECAST SNAPSHOT
+              Data: {lastUpdated} &bull; Checked: {lastChecked}
             </span>
+            <button
+              onClick={() => refresh(true)}
+              disabled={isFetching}
+              title="Click to refresh weather now (auto-refreshes every 15 min)"
+              style={{
+                background: "transparent",
+                border: "1px solid #CBD5E1",
+                borderRadius: "4px",
+                padding: "0.15rem 0.45rem",
+                fontSize: "0.68rem",
+                fontWeight: 600,
+                color: "#475569",
+                cursor: isFetching ? "not-allowed" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.25rem",
+              }}
+            >
+              <span style={{ display: "inline-block", transform: isFetching ? "rotate(180deg)" : "none", transition: "transform 0.4s ease" }}>↻</span>
+              <span>{isFetching ? "Refreshing..." : "Refresh"}</span>
+            </button>
           </div>
           <p style={{ fontSize: "0.86rem", color: "#52667A", margin: "0 0 0.25rem 0", fontWeight: 500 }}>
-            See how human thermal stress is expected to evolve across Mumbai over the next five days.
+            Human biometeorological thermal stress projection across Mumbai (Open-Meteo NWP 2m AGL, 19.076°N, 72.878°E). Auto-refreshes every 15m.
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", fontSize: "0.74rem", color: "#64748B" }}>
-            <span style={{ display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "#2563EB" }} />
-            <span>Weather inputs: {forecastSummary.sourceInfo?.sourceName ?? "N/A"} &bull; Updated {forecastSummary.sourceInfo?.updateDate ?? "N/A"} &bull; Thermal stress: calculated by ClimateTwin</span>
+            <span style={{ display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: isUnavailable ? "#DC2626" : isStale ? "#F59E0B" : isLive ? "#059669" : "#3B82F6" }} />
+            <span>Weather inputs: {dataSourceNote} &bull; Thermal stress: ClimateTwin biometeorological engine</span>
           </div>
+          {isLive === false && (
+            <div
+              style={{
+                marginTop: "0.5rem",
+                padding: "0.45rem 0.75rem",
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+                borderRadius: "6px",
+                color: "#991B1B",
+                fontSize: "0.76rem",
+                fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                gap: "0.4rem",
+              }}
+            >
+              <span>⚠️</span>
+              <span>Live weather unavailable: Displaying calibrated seasonal baseline data (not current readings).</span>
+            </div>
+          )}
         </div>
 
         {/* Quick Nav Shortcut to Risk Map */}

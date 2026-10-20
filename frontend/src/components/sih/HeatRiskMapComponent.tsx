@@ -316,14 +316,15 @@ export default function HeatRiskMapComponent({
                     </div>
 
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px", fontSize: "0.72rem", color: "#52667A", marginBottom: "6px" }}>
-                      <div>Risk Score: <strong style={{ color: "#102A43" }}>{feat.thermalStressScore}/100</strong></div>
+                      <div>Air Temp (2m): <strong style={{ color: feat.isDemoData ? "#DC2626" : "#102A43" }}>{feat.isDemoData ? "Unavailable" : `${feat.temperature}°C`}</strong></div>
                       <div>Surface Temp: <strong style={{ color: "#102A43" }}>{feat.surfaceLstC?.toFixed(1) ?? "42.3"}°C</strong></div>
                       <div>Heat Index: <strong style={{ color: "#102A43" }}>{feat.heatIndex}°C</strong></div>
                       <div>UTCI: <strong style={{ color: "#102A43" }}>{feat.utci}°C</strong></div>
                     </div>
 
-                    <div style={{ borderTop: "1px solid #E2E8F0", paddingTop: "5px", fontSize: "0.7rem", color: "#64748B" }}>
-                      Click to inspect area details &rarr;
+                    <div style={{ borderTop: "1px solid #E2E8F0", paddingTop: "5px", fontSize: "0.66rem", color: "#64748B", display: "flex", flexDirection: "column", gap: "2px" }}>
+                      <div>Source: <span style={{ color: feat.isDemoData ? "#DC2626" : "#2563EB", fontWeight: 600 }}>{feat.dataSource.includes("Open-Meteo") ? "Open-Meteo Live NWP" : "Current weather unavailable"}</span></div>
+                      <div>Click to inspect area details &rarr;</div>
                     </div>
                   </div>
                 </Popup>

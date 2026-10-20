@@ -8,7 +8,6 @@ import {
   getSameTemperatureUSPComparison,
   getRiskColor,
 } from "@/services/risk-map/risk-map-service";
-import { DEMO_HEAT_RISK_GRID } from "@/services/risk-map/demo-weather-data";
 import {
   buildLocationHeatRiskContext,
 } from "@/services/vulnerability/vulnerability-service";
@@ -17,6 +16,7 @@ import type {
   MapDisplayLayer,
 } from "@/services/vulnerability/vulnerability-types";
 import type { LocationRiskFeature } from "@/services/risk-map/risk-map-types";
+import { useWeather } from "@/context/WeatherContext";
 
 interface WardRiskMatrixProps {
   onNavigateToMitigation?: () => void;
@@ -35,10 +35,12 @@ export default function WardRiskMatrixView({
   onNavigateToVulnerability,
   hotspotData,
 }: WardRiskMatrixProps) {
-  // 1. Calculate spatial thermal stress for all locations deterministically
+  const { gridWeather: spatialGrid } = useWeather();
+
+  // 1. Calculate spatial thermal stress for all locations dynamically from live grid
   const features = useMemo<LocationRiskFeature[]>(() => {
-    return computeSpatialHeatRisk(DEMO_HEAT_RISK_GRID, hotspotData?.hotspots || []);
-  }, [hotspotData]);
+    return computeSpatialHeatRisk(spatialGrid, hotspotData?.hotspots || []);
+  }, [spatialGrid, hotspotData]);
 
   // 2. Build multi-pillar Hazard + Exposure + Vulnerability context for all locations
   const contextFeatures = useMemo<LocationHeatRiskContext[]>(() => {
@@ -397,12 +399,13 @@ export default function WardRiskMatrixView({
 
               <div>
                 <span style={{ fontSize: "0.72rem", color: "#718096", fontWeight: 600, display: "block" }}>
-                  Surface Temperature
+                  Land Surface Temp (LST)
                 </span>
                 <strong style={{ fontSize: "1.45rem", color: "#EF4444", fontWeight: 800 }}>
                   {selectedFeature.surfaceLstC ? selectedFeature.surfaceLstC.toFixed(1) : "42.3"}
                 </strong>
                 <span style={{ fontSize: "0.85rem", color: "#718096", fontWeight: 600 }}> °C</span>
+                <span style={{ fontSize: "0.62rem", color: "#94A3B8", display: "block" }}>Landsat 8/9 C2 L2 Skin Radiance</span>
               </div>
             </div>
 
@@ -556,26 +559,55 @@ export default function WardRiskMatrixView({
 
             {/* Current Weather Conditions */}
             <div>
-              <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#102A43", textTransform: "uppercase", display: "block", marginBottom: "0.4rem" }}>
-                Current conditions
-              </span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.4rem" }}>
+                <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#102A43", textTransform: "uppercase" }}>
+                  Current ambient weather (Ta)
+                </span>
+                <span
+                  style={{
+                    fontSize: "0.62rem",
+                    fontWeight: 600,
+                    color: selectedFeature.isDemoData ? "#DC2626" : "#059669",
+                    backgroundColor: selectedFeature.isDemoData ? "#FEF2F2" : "#ECFDF5",
+                    padding: "1px 6px",
+                    borderRadius: "4px",
+                    border: `1px solid ${selectedFeature.isDemoData ? "#FECACA" : "#A7F3D0"}`,
+                  }}
+                >
+                  {selectedFeature.isDemoData ? "Current weather unavailable" : "Live Open-Meteo NWP 2m AGL"}
+                </span>
+              </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "0.4rem" }}>
                 <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.45rem", borderRadius: "6px", textAlign: "center" }}>
-                  <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Temp</span>
-                  <strong style={{ fontSize: "0.85rem", color: "#102A43", fontWeight: 700 }}>{selectedFeature.temperature}°C</strong>
+                  <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Air Temp (Ta)</span>
+                  <strong style={{ fontSize: "0.85rem", color: selectedFeature.isDemoData ? "#DC2626" : "#102A43", fontWeight: 700 }}>
+                    {selectedFeature.isDemoData ? "Unavailable" : `${selectedFeature.temperature}°C`}
+                  </strong>
                 </div>
                 <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.45rem", borderRadius: "6px", textAlign: "center" }}>
                   <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Humidity</span>
-                  <strong style={{ fontSize: "0.85rem", color: "#102A43", fontWeight: 700 }}>{selectedFeature.humidity}%</strong>
+                  <strong style={{ fontSize: "0.85rem", color: "#102A43", fontWeight: 700 }}>
+                    {selectedFeature.isDemoData ? "-- %" : `${selectedFeature.humidity}%`}
+                  </strong>
                 </div>
                 <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.45rem", borderRadius: "6px", textAlign: "center" }}>
                   <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Wind</span>
-                  <strong style={{ fontSize: "0.85rem", color: "#102A43", fontWeight: 700 }}>{selectedFeature.windSpeed} km/h</strong>
+                  <strong style={{ fontSize: "0.85rem", color: "#102A43", fontWeight: 700 }}>
+                    {selectedFeature.isDemoData ? "-- km/h" : `${selectedFeature.windSpeed} km/h`}
+                  </strong>
                 </div>
                 <div style={{ backgroundColor: "#F8FAFC", border: "1px solid #E2E8F0", padding: "0.45rem", borderRadius: "6px", textAlign: "center" }}>
                   <span style={{ fontSize: "0.62rem", color: "#718096", display: "block" }}>Solar</span>
-                  <strong style={{ fontSize: "0.85rem", color: "#102A43", fontWeight: 700 }}>{selectedFeature.solarRadiation} W/m²</strong>
+                  <strong style={{ fontSize: "0.85rem", color: "#102A43", fontWeight: 700 }}>
+                    {selectedFeature.isDemoData ? "-- W/m²" : `${selectedFeature.solarRadiation} W/m²`}
+                  </strong>
                 </div>
+              </div>
+              <div style={{ fontSize: "0.62rem", color: "#64748B", marginTop: "3px" }}>
+                {selectedFeature.isDemoData 
+                  ? "Current weather unavailable from Open-Meteo API. Seasonal baseline is maintained internally for risk scoring."
+                  : `Coordinates: ${selectedFeature.latitude.toFixed(4)}°N, ${selectedFeature.longitude.toFixed(4)}°E (NWP model estimate)`
+                }
               </div>
             </div>
 

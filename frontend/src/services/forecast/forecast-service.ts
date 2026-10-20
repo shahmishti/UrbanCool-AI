@@ -140,7 +140,7 @@ export function getForecastThermalStress(
         assumptions: stressResult.assumptions,
       },
       dominantDrivers,
-      isDemoData: true,
+      isDemoData: item.isDemoData ?? false,
     };
   });
 
@@ -203,6 +203,7 @@ export function getForecastThermalStress(
     if (uspComparison) break;
   }
 
+  const isLive = inputs.some((i) => !i.isDemoData);
   return {
     forecastDays,
     peakRisk,
@@ -210,11 +211,13 @@ export function getForecastThermalStress(
     uspComparison,
     generatedAt: `${new Date().toISOString()} (Updated ${formatDisplayDate(new Date())})`,
     sourceInfo: {
-      sourceType: "snapshot",
-      sourceName: "Mumbai Weather Forecast",
+      sourceType: isLive ? "live_api" : "snapshot",
+      sourceName: isLive ? "Open-Meteo High-Resolution NWP (MMR)" : "Mumbai Weather Baseline",
       updateDate: formatDisplayDate(new Date()),
-      provenanceNote: `Forecast temperatures and atmospheric inputs based on current Mumbai weather observations; updated ${formatDisplayDate(new Date())}.`,
+      provenanceNote: isLive
+        ? `Live 5-day numerical weather prediction inputs from Open-Meteo model; updated ${formatDisplayDate(new Date())}.`
+        : `Forecast temperatures and atmospheric inputs based on current Mumbai weather observations; updated ${formatDisplayDate(new Date())}.`,
     },
-    isDemoData: true,
+    isDemoData: !isLive,
   };
 }
